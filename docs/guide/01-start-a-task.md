@@ -75,7 +75,7 @@ For a change, the list continues past the flow's own steps. Opening a PR comes n
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/docs-dark.svg">
-  <img alt="Three swimlanes for you, Claude and subagents. You name the goal with /start. Claude picks the flow, a question stops at its answer, and a change gets a worktree off origin/main and reads the project guidance. For each unit, poteto-agent writes it, Claude reads and runs it, and gitops commits it. Then come interrogate on a contested design, deslop, comment-sicko and the PR or branch. If you said don't ship, the task stops and tells you to run /ship. Otherwise Babysit drives a PR to merge-ready under Land pr and a fresh verifier runs the change. On PASS, gitops lands it. On FAIL, nothing lands and the reply carries a repro. Dashed boxes run only when they apply." src="../diagrams/docs-light.svg">
+  <img alt="Three swimlanes for you, the lead and subagents. You name the goal with /start. The lead picks the flow, a question stops at its answer, and a change gets a worktree off origin/&lt;trunk&gt; and reads the project guidance. For each unit, poteto-agent writes it, the lead reads and runs it, and gitops commits it. Then come interrogate on a contested design, deslop, comment-sicko and the PR or branch. If you said don't ship, the task stops and tells you to run /ship. Otherwise Babysit drives a PR to merge-ready under Land pr and a fresh verifier runs the change. On PASS, gitops lands it. On FAIL, nothing lands and the reply carries a repro. Dashed boxes run only when they apply." src="../diagrams/docs-light.svg">
 </picture>
 
 ## A change ships by default

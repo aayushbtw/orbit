@@ -107,7 +107,7 @@ function docs(theme) {
   const col = { you: [20, 190], claude: [200, 560], agent: [570, 940] };
   const cx = (lane) => (col[lane][0] + col[lane][1]) / 2;
   k.text(cx('you'), 44, 'You', 28);
-  k.text(cx('claude'), 44, 'Claude', 28);
+  k.text(cx('claude'), 44, 'Lead', 28);
   k.text(cx('agent'), 44, 'Subagents', 28);
   k.line(195, 16, 195, H - 60);
   k.line(565, 16, 565, H - 60);
@@ -130,7 +130,7 @@ function docs(theme) {
   const start = box('you', 0, '/start', 'you name the goal');
   const pick = box('claude', 1, 'Pick the flow', 'bug, feature, perf…');
   const answer = box('you', 1, 'Answer', 'a question stops', { kind: 'done', optional: true });
-  const wt = box('claude', 2, 'Worktree', 'off origin/main');
+  const wt = box('claude', 2, 'Worktree', 'off origin/<trunk>');
   const guidance = box('claude', 3, 'Read project guidance', 'rules for the paths in scope');
   k.frame(205, rowY(4) - 10, 730, 2 * 108 + 100, 'repeats for each unit');
   const write = box('agent', 4, 'Write a unit', 'poteto-agent');
@@ -182,7 +182,7 @@ function guideArena(theme) {
     box({ x: 45 + i * 270, y: 194, w: 190, t: `Candidate ${n}`, s: n === 'C' ? 'more if needed' : 'own worktree', kind: 'agent', optional: n === 'C' }));
   k.frame(110, 340, 600, 140, 'at the same time');
   box({ x: 130, y: 382, w: 260, t: 'Judge', s: 'skipped if no other model', kind: 'agent', optional: true });
-  box({ x: 430, y: 382, w: 260, t: 'Claude reads all', s: 'scores them too', kind: 'claude' });
+  box({ x: 430, y: 382, w: 260, t: 'the lead reads all', s: 'scores them too', kind: 'claude' });
   const pick = box({ x: 290, y: 520, w: 240, t: 'Pick a base', s: 'easiest to extend', kind: 'claude' });
   const graft = box({ x: 290, y: 650, w: 240, t: 'Graft', s: 'into the base', kind: 'claude' });
   const verify = box({ x: 290, y: 780, w: 240, t: 'Verify', s: 'same proof as any change', kind: 'done' });
