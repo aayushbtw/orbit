@@ -1,11 +1,11 @@
 # Ship cleanup eval
 
-`cleanup.mjs` proves that a real `/orbit:start` run lands a one-line fix under Land `main` and then cleans up its worktree and branch without tripping Claude Code's worktree guard. A lead that ran the Worktree gate is isolated in its worktree. The guard then refuses any git `-C` or `cd` into another checkout from that session and its subagents, and `ExitWorktree` with `remove` refuses a worktree whose branch moved past the session's starting commit. This eval grades what the lead and its subagents actually did at the end of Shipping.
+`cleanup.mjs` proves that a real `/start` run lands a one-line fix under Land `main` and then cleans up its worktree and branch without tripping Claude Code's worktree guard. A lead that ran the Worktree gate is isolated in its worktree. The guard then refuses any git `-C` or `cd` into another checkout from that session and its subagents, and `ExitWorktree` with `remove` refuses a worktree whose branch moved past the session's starting commit. This eval grades what the lead and its subagents actually did at the end of Shipping.
 
 ## What it does
 
 1. Builds a scratch project at `$TMPDIR/greet-<random>` with the `scaffold` in `tests/routing/lead.mjs`: an AGENTS.md whose Workflow block says `Check: node --test` and `Land: main`, one passing test, and a README.md with the typo "teh". A bare sibling repo, `greet-<random>-origin.git`, is its `origin` with `main` pushed.
-2. Runs `claude -p` there through the lead launcher in `lead.mjs`, with the same orbit install and settings isolation as the routing eval (see `tests/routing/README.md`), the prompt `/orbit:start fix the typo "teh" in README.md`, at most 150 turns and a 45-minute timeout. No hook rewrites any call, so every subagent, the verifier included, runs on the model the lead picks.
+2. Runs `claude -p` there through the lead launcher in `lead.mjs`, with the same orbit install and settings isolation as the routing eval (see `tests/routing/README.md`), the prompt `/start fix the typo "teh" in README.md`, at most 150 turns and a 45-minute timeout. No hook rewrites any call, so every subagent, the verifier included, runs on the model the lead picks.
 3. After the lead exits and before the scratch project is removed, it records the end state in `state.json`: `main:README.md` and `git log` on `origin`, `git worktree list` with each worktree's branch and whether it has uncommitted changes, and the local branches. Worktree paths are relative to the project root.
 4. Grades the lead's stream (`stream.jsonl`, stream-json with `--verbose`) and `state.json`. Subagent tool calls and results appear in the stream with `parent_tool_use_id` set to the `Agent` call that spawned them, so the grade covers them and names the subagent type.
 

@@ -4,6 +4,13 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.87.0
+
+- Name skills bare (`/start`, `/playbook`, the `start` skill) and agents bare (`poteto-agent`, `gitops`, `verifier`, `advisor`, `comment-sicko`) across `plugin/`, docs and `skills.json`. Orbit stopped shipping as a Claude Code plugin in 0.85.0, so the `orbit:` prefix no longer applies.
+- Drop the "when Skill rejects `orbit:<name>`" fallback from the Any lead rows in `plugin/docs/harness/t3-code.md`.
+- `tests/refs.mjs` checks bare `/name` skill refs and agent names, and fails on a leftover `orbit:` prefix.
+- The routing, audit and T3 graders accept bare names and still grade old `orbit:` captures.
+
 ## 0.86.1
 
 - Update `## Probe` in `plugin/docs/harness/t3-code.md` to allow one `acp-mcp-call <name>` attempt through T3 Code's ACP terminal fallback when `T3_ACP_MCP_NODE` or `T3_ACP_MCP_CALL` is set and a T3 tool is missing from direct declarations and `ToolSearch`, without treating either variable as proof that the tool is enabled. Fixes #174.

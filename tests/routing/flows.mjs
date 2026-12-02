@@ -8,7 +8,8 @@ import { createLeads, orbitRev, readJsonl } from './lead.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLOWS = JSON.parse(readFileSync(join(HERE, 'flows.json'), 'utf8'));
 const DELEGATE = /(^|__)delegate_task$/;
-const NOT_ROUTES = new Set(['orbit:start', 'orbit:rules']);
+const NOT_ROUTES = new Set(['start', 'rules']);
+const bare = (name) => name?.replace(/^orbit:/, '');
 
 const fail = (message) => {
   console.error(message);
@@ -48,18 +49,19 @@ function selectFlows() {
 }
 
 const isSpawn = (r) => r.tool_name === 'Agent' || r.tool_name === 'Task' || DELEGATE.test(r.tool_name ?? '');
-const isRouteSkill = (r) => r.tool_name === 'Skill' && !NOT_ROUTES.has(r.tool_input?.skill);
+const isRouteSkill = (r) => r.tool_name === 'Skill' && !NOT_ROUTES.has(bare(r.tool_input?.skill));
 
 function grade({ run, records }) {
   const leadSession = records[0]?.session_id;
   const isLead = (r) => !r.agent_id && (!r.session_id || !leadSession || r.session_id === leadSession);
   const first = records.find((r) => r.event === 'PreToolUse' && isLead(r) && (isRouteSkill(r) || isSpawn(r)));
-  const { skill, args } = first?.tool_input ?? {};
+  const skill = bare(first?.tool_input?.skill);
+  const args = first?.tool_input?.args;
   const got = !first ? 'no route'
     : isSpawn(first) ? 'spawn before Skill'
-    : skill === 'orbit:playbook' ? [skill, args?.trim().split(/\s+/)[0]].filter(Boolean).join(' ')
+    : skill === 'playbook' ? [skill, args?.trim().split(/\s+/)[0]].filter(Boolean).join(' ')
     : skill;
-  const status = run.expect === '-' ? 'N/A' : got === run.expect ? 'PASS' : 'FAIL';
+  const status = run.expect === '-' ? 'N/A' : got === bare(run.expect) ? 'PASS' : 'FAIL';
   return { got, status };
 }
 
@@ -82,7 +84,7 @@ function report(graded) {
   for (const { run, got, status } of [...graded].sort((a, b) => header(a.run).localeCompare(header(b.run)))) {
     if (header(run) !== last) console.log((last = header(run)));
     const cost = run.cost == null ? '-' : money(run.cost);
-    console.log(`  ${status.padEnd(4)} ${run.route.padEnd(16)} expect=${run.expect} got=${got} turns=${run.turns ?? '-'} cost=${cost}${run.want ? ` want=${run.want}` : ''}`);
+    console.log(`  ${status.padEnd(4)} ${run.route.padEnd(16)} expect=${bare(run.expect)} got=${got} turns=${run.turns ?? '-'} cost=${cost}${run.want ? ` want=${run.want}` : ''}`);
   }
   const scored = graded.filter((g) => g.status !== 'N/A');
   const total = totalCost(graded.map((g) => g.run));

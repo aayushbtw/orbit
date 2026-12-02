@@ -6,9 +6,9 @@ In this guide, Claude is the session you talk to. Subagents keep their own names
 
 Read it in order the first time. Each page also stands on its own.
 
-1. [Start a task](./01-start-a-task.md). Give `/orbit:start` a goal, see how it picks a flow, and read the reply.
-2. [Understand code before you change it](./02-understand-code.md). Investigate, `/orbit:how`, `/orbit:why`, `/orbit:recall` and `/orbit:ketchup`.
-3. [Design before code](./03-design-first.md). `/orbit:architect`, `/orbit:arena`, `/orbit:swarm`, `/orbit:interrogate` and throwaway prototypes.
+1. [Start a task](./01-start-a-task.md). Give `/start` a goal, see how it picks a flow, and read the reply.
+2. [Understand code before you change it](./02-understand-code.md). Investigate, `/how`, `/why`, `/recall` and `/ketchup`.
+3. [Design before code](./03-design-first.md). `/architect`, `/arena`, `/swarm`, `/interrogate` and throwaway prototypes.
 4. [Build a change](./04-build-a-change.md). Worktrees, project guidance, delegates that never review their own code, and cleanup.
 5. [Prove it works, then ship](./05-prove-and-ship.md). The verifier, verification skills, Babysit and Shipping.
 6. [Work while you're away](./06-hands-off.md). Autopilot queues, multi-PR plans, decision trails, and pausing.
@@ -22,7 +22,7 @@ For a command lookup, use the [usage reference](../usage.md).
 Name the outcome and how you'll know it worked. Leave the steps to Claude.
 
 ```text
-/orbit:start the invite email links expire after 1 hour, but the settings page says 24. make them match the page and prove an old link still opens.
+/start the invite email links expire after 1 hour, but the settings page says 24. make them match the page and prove an old link still opens.
 ```
 
 Claude reads that as a bug, reproduces it, fixes it in a worktree, and has a fresh verifier open an old link before anything lands. The reply at the end says what landed and names anything skipped or left behind.

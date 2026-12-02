@@ -29,12 +29,15 @@ test('every scenario has a prompt and every check one expectation', () => {
   }
 });
 
+const withoutLegacyOrbitPrefix = (message) => message?.replace(/\/orbit:(?=[a-z])/g, '/')
+  .replace('every skill whose name starts with orbit: with', 'every orbit skill by name with');
+
 for (const { name, text, json } of fixtures) {
   test(`fixture ${name} grades as it expects`, () => {
     const { fixture } = json;
     assert.ok(['real', 'hand-built'].includes(fixture?.origin), 'origin is real or hand-built');
     assert.ok(fixture.source, 'source is set');
-    assert.equal(fixture.relabeled, json.message !== SCENARIOS[json.scenario].prompt, 'relabeled is true exactly when the message is not the scenario prompt');
+    assert.equal(fixture.relabeled, withoutLegacyOrbitPrefix(json.message) !== SCENARIOS[json.scenario].prompt, 'relabeled is true exactly when the message is not the scenario prompt');
     assert.deepEqual(Object.keys(fixture.expect), Object.keys(SCENARIOS[json.scenario].checks), 'expect names every check');
     assert.deepEqual(verdicts(parseLane(text, name)), fixture.expect);
   });

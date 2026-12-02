@@ -1,6 +1,6 @@
 ---
 name: how
-description: Explain how a subsystem works (architecture, runtime flow, where things live, where new code belongs) from one read-only explainer. Use for /orbit:how; use /orbit:why for motivation.
+description: Explain how a subsystem works (architecture, runtime flow, where things live, where new code belongs) from one read-only explainer. Use for /how; use /why for motivation.
 ---
 
 # How

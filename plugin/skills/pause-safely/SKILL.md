@@ -20,7 +20,7 @@ Source: cursor/plugins, pstack (MIT).
    - `updatedAt`: the current ISO 8601 UTC time.
    - `watchedPrs`: each PR URL this thread watched, and whether step 1 unwatched it.
 
-   Leave `resumedAt` out. Session pickup sets it. The body captures intent, what you were doing, progress and what's verified, next steps, key files and gotchas. It says that a watched PR resumes through babysit (`/orbit:playbook babysit`).
+   Leave `resumedAt` out. Session pickup sets it. The body captures intent, what you were doing, progress and what's verified, next steps, key files and gotchas. It says that a watched PR resumes through babysit (`/playbook babysit`).
 **Reply:** where you are in the loop, what's on disk versus still in your head (paths, no diff dumps), the commits you made and whether the tree is clean, each PR you unwatched, and the first action on resume. This is a pause, not a final report.
 
 Focus: $ARGUMENTS

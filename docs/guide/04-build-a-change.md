@@ -5,10 +5,10 @@ Once the design is settled, Claude builds the change through a fixed set of gate
 A typical goal names the behavior and what must not move:
 
 ```text
-/orbit:start add CSV export to the reports page. the JSON endpoint keeps its current response, and the parser lands before the UI.
+/start add CSV export to the reports page. the JSON endpoint keeps its current response, and the parser lands before the UI.
 ```
 
-The feature, bug, refactor, perf and hillclimb flows, and `/orbit:figure-it-out` runs, all pass through the gates below. The investigate and prototype flows build nothing to ship, so they skip them.
+The feature, bug, refactor, perf and hillclimb flows, and `/figure-it-out` runs, all pass through the gates below. The investigate and prototype flows build nothing to ship, so they skip them.
 
 ## Give each change its own worktree
 
@@ -16,7 +16,7 @@ Before the first edit, Claude calls T3's `t3_worktree_handoff`, which moves the 
 
 A worktree exists so that parallel sessions never share a checkout. You can run two tasks at once, or keep working in your main checkout, and neither sees the other's half-finished edits. The worktrees stay out of your main checkout's `git status`.
 
-If the session is already in a clean worktree, Claude reuses it. If that worktree holds unrelated work or is in a bad state, Claude starts a fresh one with a new slug. When the change lands, Claude leaves the worktree. Shipping then removes it, and deletes its branch when the branch holds nothing that did not land. A T3 thread that T3 bound to the worktree keeps it, and the reply names it. `/orbit:worktree-cleanup` removes worktrees from tasks that never landed.
+If the session is already in a clean worktree, Claude reuses it. If that worktree holds unrelated work or is in a bad state, Claude starts a fresh one with a new slug. When the change lands, Claude leaves the worktree. Shipping then removes it, and deletes its branch when the branch holds nothing that did not land. A T3 thread that T3 bound to the worktree keeps it, and the reply names it. `/worktree-cleanup` removes worktrees from tasks that never landed.
 
 ## Read the project guidance
 
@@ -30,7 +30,7 @@ before you touch anything, get the advisor's read on this migration plan.
 
 ## Keep the author and the reviewer apart
 
-The delegate gate splits the work in two. Claude plans, reviews and verifies. A fresh `orbit:poteto-agent` writes the code, one verifiable unit per delegate.
+The delegate gate splits the work in two. Claude plans, reviews and verifies. A fresh `poteto-agent` writes the code, one verifiable unit per delegate.
 
 Each delegate's brief holds the worktree path, the file paths, the named data shape, the behavior to reach or hold, the check that proves it, and every `Before code` entry from your Workflow block for those paths, copied word for word. The delegate reads orbit's playbook and rules in full, loads those entries, writes the unit, and reports its changed paths and the check it ran. It never commits.
 
@@ -58,16 +58,16 @@ A bug fix follows the same pattern. When the bug has a cheap local test path, th
 
 Opening a PR, the last step of every change flow, runs three cleanup passes. The delegate gate leaves these cleanup fixes to Claude.
 
-- **`/orbit:deslop`** reads the diff for AI-generated slop and removes it. That means comments that break local style, defensive checks or `try`/`catch` blocks on trusted paths, `any` casts that only silence the compiler, and deep nesting that early returns would flatten. Behavior stays the same unless the fix is for a clear bug.
-- **`/orbit:no-comments`** spawns Comment Sicko, an agent that deletes every comment outside a short keep list. The list covers license headers, doc comments on a public API, issue or RFC links that explain a constraint, `// prettier-ignore`, and behavior forced by a dependency or platform you cannot change. A comment that excuses a surprise in your own code gets deleted, and the code it excused gets a `MUST KILL` flag for a rename, extraction or redesign. When a comment claims a constraint, such as "do not remove", the skill offers to encode it as a type, runtime check, test or lint, and waits for your approval.
-- **`/orbit:unslop`** cuts AI tells from prose. Opening a PR writes every title, description and commit body with `/orbit:technical-writing`, then applies unslop. Orbit's rules apply it to Claude's replies to you too.
+- **`/deslop`** reads the diff for AI-generated slop and removes it. That means comments that break local style, defensive checks or `try`/`catch` blocks on trusted paths, `any` casts that only silence the compiler, and deep nesting that early returns would flatten. Behavior stays the same unless the fix is for a clear bug.
+- **`/no-comments`** spawns Comment Sicko, an agent that deletes every comment outside a short keep list. The list covers license headers, doc comments on a public API, issue or RFC links that explain a constraint, `// prettier-ignore`, and behavior forced by a dependency or platform you cannot change. A comment that excuses a surprise in your own code gets deleted, and the code it excused gets a `MUST KILL` flag for a rename, extraction or redesign. When a comment claims a constraint, such as "do not remove", the skill offers to encode it as a type, runtime check, test or lint, and waits for your approval.
+- **`/unslop`** cuts AI tells from prose. Opening a PR writes every title, description and commit body with `/technical-writing`, then applies unslop. Orbit's rules apply it to Claude's replies to you too.
 
 Comments get a separate agent for the same reason code does. The no-comments skill defers to Comment Sicko's fresh view, not to the agent that wrote the comment. Orbit's own rule is that a comment stays only for a non-obvious why that the code cannot show.
 
 You can run unslop on any doc yourself:
 
 ```text
-/orbit:unslop docs/setup.md. it reads like a press release.
+/unslop docs/setup.md. it reads like a press release.
 ```
 
 ## Follow the stack rules for TypeScript

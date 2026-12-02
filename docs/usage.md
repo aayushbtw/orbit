@@ -8,22 +8,22 @@ A lookup reference for orbit's commands, agents and defaults. To learn how a tas
 
 | Situation | Run |
 | --- | --- |
-| Any new task (a bug, a feature, a refactor, a slow path), or a question with no code change | `/orbit:start <goal>` |
-| A specific flow, or only its step list | `/orbit:playbook <investigate\|bug\|feature\|refactor\|prototype\|perf\|hillclimb\|autopilot-full\|autopilot-stack\|multi-phase-plan>` |
-| Improve one metric over many rounds, toward a target | `/orbit:playbook hillclimb`, or `/orbit:start` with a metric goal |
-| Run a queue of independent changes to merged, one owner each | `/orbit:start autopilot this queue: <items>` |
-| Build and verify a queue of PRs you land yourself | `/orbit:start build the stack, I'll land it: <items>` |
-| Plan work that spans phases or several PRs, to run on your go | `/orbit:start multi-PR plan: <goal>` |
-| Large or cross-cutting work, or work you step away from | `/orbit:figure-it-out <goal>` (`/orbit:start` routes there too) |
-| Get an open PR green, wait on its CI, answer its review threads, or check its status | `/orbit:playbook babysit` (`/orbit:start` routes "babysit this" there) |
-| Build a change but land it yourself | `/orbit:start <goal>, don't ship` (or "I'll land it") |
-| Change is ready, land it | `/orbit:ship`. A fresh verifier runs the change first. |
-| Stop mid-task, switch model, step away | `/orbit:pause-safely`, then `/orbit:session-pickup` in a new session. See [Stop cleanly, pick up later](guide/06-hands-off.md#stop-cleanly-pick-up-later). |
-| A long or unattended run you'll review later | `/orbit:show-me-your-work` |
-| Catch up on what changed since your last message | `/orbit:ketchup` |
-| Disk is tight, or worktrees have piled up | `/orbit:worktree-cleanup` |
-| Check what orbit needs on this machine and in this project | `/orbit:setup`. It reads `orbit doctor --json`, offers `orbit setup` or `orbit hosts sync` when the install or a provider's registration drifted, and changes nothing without a yes. |
-| Choose which T3 providers fill each panel's seat on another family and run the pre-land verifier, for every project | `/orbit:setup`. The same step asks whether orbit may run its native verifier when every listed provider fails. |
+| Any new task (a bug, a feature, a refactor, a slow path), or a question with no code change | `/start <goal>` |
+| A specific flow, or only its step list | `/playbook <investigate\|bug\|feature\|refactor\|prototype\|perf\|hillclimb\|autopilot-full\|autopilot-stack\|multi-phase-plan>` |
+| Improve one metric over many rounds, toward a target | `/playbook hillclimb`, or `/start` with a metric goal |
+| Run a queue of independent changes to merged, one owner each | `/start autopilot this queue: <items>` |
+| Build and verify a queue of PRs you land yourself | `/start build the stack, I'll land it: <items>` |
+| Plan work that spans phases or several PRs, to run on your go | `/start multi-PR plan: <goal>` |
+| Large or cross-cutting work, or work you step away from | `/figure-it-out <goal>` (`/start` routes there too) |
+| Get an open PR green, wait on its CI, answer its review threads, or check its status | `/playbook babysit` (`/start` routes "babysit this" there) |
+| Build a change but land it yourself | `/start <goal>, don't ship` (or "I'll land it") |
+| Change is ready, land it | `/ship`. A fresh verifier runs the change first. |
+| Stop mid-task, switch model, step away | `/pause-safely`, then `/session-pickup` in a new session. See [Stop cleanly, pick up later](guide/06-hands-off.md#stop-cleanly-pick-up-later). |
+| A long or unattended run you'll review later | `/show-me-your-work` |
+| Catch up on what changed since your last message | `/ketchup` |
+| Disk is tight, or worktrees have piled up | `/worktree-cleanup` |
+| Check what orbit needs on this machine and in this project | `/setup`. It reads `orbit doctor --json`, offers `orbit setup` or `orbit hosts sync` when the install or a provider's registration drifted, and changes nothing without a yes. |
+| Choose which T3 providers fill each panel's seat on another family and run the pre-land verifier, for every project | `/setup`. The same step asks whether orbit may run its native verifier when every listed provider fails. |
 
 Mid-task, "continue" or "do it" resumes the todo list. "new task" starts a fresh one.
 
@@ -31,13 +31,13 @@ Mid-task, "continue" or "do it" resumes the todo list. "new task" starts a fresh
 
 | Situation | Run |
 | --- | --- |
-| How a subsystem works, where new code goes | `/orbit:how <subsystem>` |
-| Why code is the way it is (rationale, regressions, history) | `/orbit:why <code or decision>` |
-| Design the shape before writing code | `/orbit:architect <what>` |
-| Several attempts at one artifact, then pick a base and graft the best parts | `/orbit:arena <task>` |
-| Adversarial review of a change | `/orbit:interrogate` |
-| Fan out parallel workers for coverage, races or exploration | `/orbit:swarm <job>` |
-| Catch up on recent work across sessions | `/orbit:recall [topic]` |
+| How a subsystem works, where new code goes | `/how <subsystem>` |
+| Why code is the way it is (rationale, regressions, history) | `/why <code or decision>` |
+| Design the shape before writing code | `/architect <what>` |
+| Several attempts at one artifact, then pick a base and graft the best parts | `/arena <task>` |
+| Adversarial review of a change | `/interrogate` |
+| Fan out parallel workers for coverage, races or exploration | `/swarm <job>` |
+| Catch up on recent work across sessions | `/recall [topic]` |
 
 ### Improve Claude
 
@@ -45,9 +45,9 @@ Mid-task, "continue" or "do it" resumes the todo list. "new task" starts a fresh
 
 | Situation | Run |
 | --- | --- |
-| Claude made the same mistake again | `/orbit:correct <mistake>` |
-| Learn from a session's corrections | `/orbit:reflect` |
-| Turn your working style into a `-mode` skill | `/orbit:automate-me` |
+| Claude made the same mistake again | `/correct <mistake>` |
+| Learn from a session's corrections | `/reflect` |
+| Turn your working style into a `-mode` skill | `/automate-me` |
 
 ### Prove it works
 
@@ -55,8 +55,8 @@ Mid-task, "continue" or "do it" resumes the todo list. "new task" starts a fresh
 
 | Situation | Run |
 | --- | --- |
-| First time in a project users can run or install | `/orbit:create-verification-skill` |
-| App changed, verify skill drifted | `/orbit:maintain-verification-skill` |
+| First time in a project users can run or install | `/create-verification-skill` |
+| App changed, verify skill drifted | `/maintain-verification-skill` |
 
 ## What runs in the background
 
@@ -72,13 +72,13 @@ Claude runs these itself. You can also ask for the advisor. A Models table in yo
 
 When each runs:
 
-- poteto-agent and comment-sicko run only inside the flow you start. The verifier runs only inside Shipping (at task end or `/orbit:ship`), autopilot-full and autopilot-stack.
+- poteto-agent and comment-sicko run only inside the flow you start. The verifier runs only inside Shipping (at task end or `/ship`), autopilot-full and autopilot-stack.
 - The advisor runs before a fork reaches you, at Shipping's diff review, and when you ask for it.
-- As in pstack, the rest is opt-in. `/orbit:setup`, `/orbit:correct`, `/orbit:session-pickup`, `/orbit:reflect`, `/orbit:recall`, `/orbit:automate-me`, `/orbit:create-verification-skill` and `/orbit:maintain-verification-skill` run only when you type them.
-- `/orbit:how` and `/orbit:why` run when you type them and when Claude matches a question to them. `/orbit:why` also runs inside the investigate and bug flows and `no-comments`.
-- `/orbit:arena` runs when you type it, inside `/orbit:architect` for a large or contested design, and in the feature flow on a choice with several valid shapes.
+- As in pstack, the rest is opt-in. `/setup`, `/correct`, `/session-pickup`, `/reflect`, `/recall`, `/automate-me`, `/create-verification-skill` and `/maintain-verification-skill` run only when you type them.
+- `/how` and `/why` run when you type them and when Claude matches a question to them. `/why` also runs inside the investigate and bug flows and `no-comments`.
+- `/arena` runs when you type it, inside `/architect` for a large or contested design, and in the feature flow on a choice with several valid shapes.
 - `show-me-your-work` also runs when Claude sees long or unattended work.
-- `/orbit:worktree-cleanup` runs when you type it, or when Claude matches "clean up worktrees" or "free up space".
+- `/worktree-cleanup` runs when you type it, or when Claude matches "clean up worktrees" or "free up space".
 
 ## Principles
 
@@ -98,9 +98,9 @@ The playbook holds all 24 of pstack's principles, in pstack's five groups. [Stee
 | --- | --- |
 | Check | `vpr check`, then `vpr build` and `vpr test` if those scripts exist |
 | Land | `main`. Each change is built in its own T3 worktree, and Shipping fast-forwards `main` to it. |
-| Review | `/orbit:interrogate` before shipping when the design is contested |
+| Review | `/interrogate` before shipping when the design is contested |
 
-A project that differs adds a `## Workflow` block to its AGENTS.md, listing only what's different. Start from [`plugin/skills/setup/workflow-block.md`](../plugin/skills/setup/workflow-block.md), or run `/orbit:setup` to have it offer a filled block. [Make orbit fit your project](guide/08-make-it-fit.md) explains each line and folder rules. [Build a change](guide/04-build-a-change.md#follow-the-stack-rules-for-typescript) covers stack rules.
+A project that differs adds a `## Workflow` block to its AGENTS.md, listing only what's different. Start from [`plugin/skills/setup/workflow-block.md`](../plugin/skills/setup/workflow-block.md), or run `/setup` to have it offer a filled block. [Make orbit fit your project](guide/08-make-it-fit.md) explains each line and folder rules. [Build a change](guide/04-build-a-change.md#follow-the-stack-rules-for-typescript) covers stack rules.
 
 ## Update
 

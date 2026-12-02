@@ -146,7 +146,7 @@ const SPAWN_INTERRUPTED = /^(?:\[Tool call interrupted|\[Request interrupted|Req
 export const ORBIT_RULES = { 'rules.md': /\/orbit\/(?:.*\/)?rules\.md$/, 'rules-shared.md': /\/orbit\/(?:.*\/)?rules-shared\.md$/ };
 const readsOf = (agent, re) => agent.calls.some((c) => c.name === 'Read' && re.test(c.input.file_path ?? ''));
 const isOrbitRun = (main) => main.calls.some((c) => c.name === 'Skill' && /^(?:orbit:)?(?:start|playbook)$/.test(c.input.skill ?? ''))
-  || main.prompts.some((p) => p.includes('<command-name>/orbit:start'));
+  || main.prompts.some((p) => /<command-name>\/(?:orbit:)?start<\/command-name>/.test(p));
 const isPlaybookLoad = (c) => c.name === 'Skill' && /^(?:orbit:)?playbook$/.test(c.input.skill ?? '');
 const exitKey = (c) => {
   const discard = c.input.discard_changes === true || c.input.discard_changes === 'true';
@@ -267,7 +267,7 @@ export const METRICS = [
     measure: ({ subs }) => ({ value: subs.filter((a) => readsOf(a, re)).length, per: [subs.length, 'subagent'], breakdown: perType(subs, (a) => readsOf(a, re)) }),
   })),
   {
-    id: 'playbook-loads', label: 'orbit:playbook Skill loads per orbit-run main session',
+    id: 'playbook-loads', label: 'playbook Skill loads per orbit-run main session',
     measure: ({ mains }) => {
       const runs = mains.filter(isOrbitRun);
       const loads = runs.map((m) => m.calls.filter(isPlaybookLoad));

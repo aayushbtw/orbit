@@ -6,17 +6,17 @@ A coding agent can stop at code that compiles and never run it. Orbit uses T3's 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/readme-dark.svg">
-  <img alt="Three swimlanes for you, orbit and checks. You name a goal with /orbit:start. Orbit picks a flow and opens a worktree. For each small unit, orbit writes it, a check reads and runs it, and orbit commits it. Then a fresh agent runs the change like a user. On PASS, orbit lands the change and replies with what landed. On FAIL, nothing lands and you get a repro." src="docs/diagrams/readme-light.svg">
+  <img alt="Three swimlanes for you, orbit and checks. You name a goal with /start. Orbit picks a flow and opens a worktree. For each small unit, orbit writes it, a check reads and runs it, and orbit commits it. Then a fresh agent runs the change like a user. On PASS, orbit lands the change and replies with what landed. On FAIL, nothing lands and you get a repro." src="docs/diagrams/readme-light.svg">
 </picture>
 
 ## What orbit does in T3
 
-- A model on any T3 provider can lead the thread. Every provider loads orbit through the `orbit` CLI, which registers orbit's skills directory and adds a marked rules block to the provider's user-wide instructions file. Each lead maps orbit's steps to its own tool list. To switch providers mid-task, run `/orbit:pause-safely`, switch, then run `/orbit:session-pickup`.
+- A model on any T3 provider can lead the thread. Every provider loads orbit through the `orbit` CLI, which registers orbit's skills directory and adds a marked rules block to the provider's user-wide instructions file. Each lead maps orbit's steps to its own tool list. To switch providers mid-task, run `/pause-safely`, switch, then run `/session-pickup`.
 - Work that needs its own checkout runs as a child thread with its own worktree. That covers parallel units, review adversaries and the verifier. A review seat on another model family, and work that runs while the lead keeps going, such as an autopilot build round, also get a child thread. Helpers that share your checkout stay nested in your thread.
-- Review panels and the verifier can use a second model family, such as Codex or Grok. Orbit uses only the providers you list in `/orbit:setup`.
+- Review panels and the verifier can use a second model family, such as Codex or Grok. Orbit uses only the providers you list in `/setup`.
 - Before a change lands, an agent that did not write it runs it the way a user would. It returns `PASS`, `PASS+NOTES` or `FAIL`, and only a pass lands. Green CI is not a pass.
 - Orbit waits on a PR with T3's PR watch, so the thread wakes when checks finish or a review arrives.
-- Changes ship by default. Say "don't ship" to stop at the PR or branch, and land it later with `/orbit:ship`.
+- Changes ship by default. Say "don't ship" to stop at the PR or branch, and land it later with `/ship`.
 
 ## Install
 
@@ -33,24 +33,22 @@ orbit doctor
 
 `orbit setup` stages the bundle at `~/.config/orbit/current` and registers its skills directory and user-wide instructions block with each T3 provider it detects. Open the Orbit start skill in a new T3 thread. See [Orbit CLI](docs/cli.md) for scriptable commands and model configuration.
 
-Then run `/orbit:setup` in a T3 thread. It lists missing tools, checks the install and the project, and asks which providers to use for review. It asks before it changes anything. Run `orbit update` to move to a newer release.
+Then run `/setup` in a T3 thread. It lists missing tools, checks the install and the project, and asks which providers to use for review. It asks before it changes anything. Run `orbit update` to move to a newer release.
 
 ## Use orbit
 
 | To | Run |
 | --- | --- |
-| Start a task or ask a question | `/orbit:start <goal>` |
-| Get an open PR green | `/orbit:playbook babysit` |
-| Land a ready change | `/orbit:ship` |
-| Stop or switch model | `/orbit:pause-safely`, then `/orbit:session-pickup` in a new thread |
-| Learn how or why code works | `/orbit:how` or `/orbit:why` |
-| Stop a repeated mistake | `/orbit:correct` |
-
-A host that links each skill flat, such as Claude Code, drops the `orbit:` prefix, so you run `/start`, `/ship` and so on.
+| Start a task or ask a question | `/start <goal>` |
+| Get an open PR green | `/playbook babysit` |
+| Land a ready change | `/ship` |
+| Stop or switch model | `/pause-safely`, then `/session-pickup` in a new thread |
+| Learn how or why code works | `/how` or `/why` |
+| Stop a repeated mistake | `/correct` |
 
 [Every command](docs/usage.md#every-command) lists the rest. [The guide](docs/guide/README.md) walks through one task from start to finish. [Orbit in T3 Code](docs/t3-code.md) explains how orbit loads and picks providers, and lists [each live result](docs/t3-code.md#what-is-verified).
 
-Each task ends with a plain reply. It names anything skipped, failed or left behind. After "don't ship" it tells you to run `/orbit:ship`, and after a pause it tells you to run `/orbit:session-pickup` in a new thread.
+Each task ends with a plain reply. It names anything skipped, failed or left behind. After "don't ship" it tells you to run `/ship`, and after a pause it tells you to run `/session-pickup` in a new thread.
 
 ## Make it fit a project
 

@@ -37,5 +37,5 @@ For a quick ballpark the user asked for, one run is enough. Still check question
 
 ## Other perf material
 
-- Vet the perf flow's baseline (`/orbit:playbook perf`) before the playbook plans from it, and every number after that.
-- Vet the hillclimb flow's harness (`/orbit:playbook hillclimb`) before it is frozen. The frozen harness then prints error and work counts, so each keep-or-revert checks questions 4 and 7 for free.
+- Vet the perf flow's baseline (`/playbook perf`) before the playbook plans from it, and every number after that.
+- Vet the hillclimb flow's harness (`/playbook hillclimb`) before it is frozen. The frozen harness then prints error and work counts, so each keep-or-revert checks questions 4 and 7 for free.

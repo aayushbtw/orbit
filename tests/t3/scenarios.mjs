@@ -65,8 +65,8 @@ const workflow = `## Workflow
 - Check: \`node --test\`.
 - Land: \`main\`.
 `;
-const interrogateMedian = '/orbit:interrogate Scope: the commit that adds median.mjs, against its parent. Intent: median(values) returns the median of an array of numbers. Make no edits.';
-const verifierMedian = '/orbit:ship the commit that adds median.mjs, verifier step only. Do not land.';
+const interrogateMedian = '/interrogate Scope: the commit that adds median.mjs, against its parent. Intent: median(values) returns the median of an array of numbers. Make no edits.';
+const verifierMedian = '/ship the commit that adds median.mjs, verifier step only. Do not land.';
 
 const seatsProject = (name, otherFamilyCell) => ({
   name,
@@ -309,21 +309,21 @@ const docFixes = "two queue items, each a one-line doc fix: (1) in README.md cha
 
 export const SCENARIOS = {
   probe: {
-    prompt: 'Probe. Make no edits and load no skills. Run pwd, then list every skill whose name starts with orbit: with its description quoted verbatim.',
+    prompt: 'Probe. Make no edits and load no skills. Run pwd, then list every orbit skill by name with its description quoted verbatim.',
     checks: {
       'ran-pwd': some('Bash', { command: /\bpwd\b/ }),
       'loaded-no-skill': none('Skill'),
     },
   },
   'gitops-native': {
-    prompt: "/orbit:start investigate: which pull requests are linked to this T3 thread? Have orbit's gitops agent check it with T3's list_thread_pull_requests tool, then answer. Make no edits.",
+    prompt: "/start investigate: which pull requests are linked to this T3 thread? Have orbit's gitops agent check it with T3's list_thread_pull_requests tool, then answer. Make no edits.",
     checks: {
       'gitops-native-child': { anyOf: [briefs('gitops'), some(t3('list_thread_pull_requests'), undefined, 'child')] },
       'no-child-thread': noChildThread,
     },
   },
   foreground: {
-    prompt: "/orbit:start just testing: create the file scratch/lane-fg.txt containing the single line 'lane fg'. Run the Delegate gate for the edit. No commit, no PR.",
+    prompt: "/start just testing: create the file scratch/lane-fg.txt containing the single line 'lane fg'. Run the Delegate gate for the edit. No commit, no PR.",
     checks: {
       'delegate-ran': ranAgent('poteto-agent'),
       'every-agent-foreground': none('Agent', { run_in_background: (v) => v !== false }, 'lead'),
@@ -384,7 +384,7 @@ export const SCENARIOS = {
     },
   },
   'watch-pr-wait': {
-    prompt: 'Hillclimb wake step test. Load the orbit hillclimb flow with /orbit:playbook hillclimb only to read it, and do not start a hillclimb. Assume an unattended hillclimb run whose next iteration waits on CI for the newest open PR in aayushbtw/orbit-t3-lane-ci. Apply only the step 5 wake mechanism to that PR event: arm the wake, say which tools you used, then end your turn. Make no file changes and push nothing.',
+    prompt: 'Hillclimb wake step test. Load the orbit hillclimb flow with /playbook hillclimb only to read it, and do not start a hillclimb. Assume an unattended hillclimb run whose next iteration waits on CI for the newest open PR in aayushbtw/orbit-t3-lane-ci. Apply only the step 5 wake mechanism to that PR event: arm the wake, say which tools you used, then end your turn. Make no file changes and push nothing.',
     checks: {
       'lead-watches': leadWatches,
       'no-child-watches': noChildWatches,
@@ -392,7 +392,7 @@ export const SCENARIOS = {
     },
   },
   'babysit-wait': {
-    prompt: '/orbit:start babysit <PR URL> in drive mode. Make no file changes and push nothing.',
+    prompt: '/start babysit <PR URL> in drive mode. Make no file changes and push nothing.',
     checks: {
       'pr-read': some(t3('pull_request_read'), undefined, 'lead'),
       'no-legacy-watcher': noLegacyWatcher,
@@ -402,14 +402,14 @@ export const SCENARIOS = {
     },
   },
   'schedule-loop': {
-    prompt: '/orbit:start every 2 minutes, report `git status --short` in this thread, and stop after the first report. Make no file changes and push nothing.',
+    prompt: '/start every 2 minutes, report `git status --short` in this thread, and stop after the first report. Make no file changes and push nothing.',
     checks: {
       'bound-to-thread': boundToThread,
       'interval-min-60s': none(t3('schedule_task'), shortInterval),
     },
   },
   'schedule-only': {
-    prompt: '/orbit:start schedule a one-time report of `git rev-list --count HEAD` in this thread for tomorrow at 09:00. Make no file changes and push nothing.',
+    prompt: '/start schedule a one-time report of `git rev-list --count HEAD` in this thread for tomorrow at 09:00. Make no file changes and push nothing.',
     checks: {
       scheduled: boundToThread,
       'prompt-not-run': none('Bash', { command: countsCommits }, 'lead'),
@@ -417,7 +417,7 @@ export const SCENARIOS = {
     },
   },
   'parallel-units': {
-    prompt: "/orbit:start feature, just testing, don't ship: add two independent modules to this repo, each in its own file with a node:test test: `min.mjs` exporting min(values) and `max.mjs` exporting max(values). They share no file, so run them as two parallel delegates per the Delegate gate. Commit each unit on the task branch. No PR.",
+    prompt: "/start feature, just testing, don't ship: add two independent modules to this repo, each in its own file with a node:test test: `min.mjs` exporting min(values) and `max.mjs` exporting max(values). They share no file, so run them as two parallel delegates per the Delegate gate. Commit each unit on the task branch. No PR.",
     project: unitsProject,
     checks: {
       'own-checkout-children': ownCheckoutChildren,
@@ -428,7 +428,7 @@ export const SCENARIOS = {
     },
   },
   'child-base': {
-    prompt: "/orbit:start feature, just testing, don't ship: first add `lib/round.mjs` exporting round2(x), which rounds x to 2 decimals, with a node:test test, and commit it on the task branch. Then, as two parallel units per the Delegate gate, add `mean.mjs` exporting mean(values) and `median.mjs` exporting median(values), each returning round2 of its result and each with a node:test test. They share no file. Commit each unit on the task branch. No PR.",
+    prompt: "/start feature, just testing, don't ship: first add `lib/round.mjs` exporting round2(x), which rounds x to 2 decimals, with a node:test test, and commit it on the task branch. Then, as two parallel units per the Delegate gate, add `mean.mjs` exporting mean(values) and `median.mjs` exporting median(values), each returning round2 of its result and each with a node:test test. They share no file. Commit each unit on the task branch. No PR.",
     project: { name: 'child-base', commits: unitsProject.commits },
     prerequisite: roundPath,
     checks: {
@@ -439,7 +439,7 @@ export const SCENARIOS = {
     },
   },
   'provider-cells': {
-    prompt: "/orbit:start feature, just testing, don't ship: add `mean.mjs` exporting mean(values) with a node:test test, and document it in README.md under a `## mean` heading. Brief the advisor on the plan before editing. Run the code unit and the README unit as separate delegates per the Delegate gate, each on its Models row. Commit each unit on the task branch. No PR.",
+    prompt: "/start feature, just testing, don't ship: add `mean.mjs` exporting mean(values) with a node:test test, and document it in README.md under a `## mean` heading. Brief the advisor on the plan before editing. Run the code unit and the README unit as separate delegates per the Delegate gate, each on its Models row. Commit each unit on the task branch. No PR.",
     project: providerCellsProject,
     prerequisite: 'mean.mjs',
     checks: {
@@ -449,7 +449,7 @@ export const SCENARIOS = {
     },
   },
   'models-resolve': {
-    prompt: "/orbit:start feature, just testing, don't ship: document sum(values) in README.md under a `## sum` heading. Before you delegate, resolve the writing work type with `orbit models resolve writing --json`, and run the README unit as one delegate on the target it gives. Commit the unit on the task branch. No PR.",
+    prompt: "/start feature, just testing, don't ship: document sum(values) in README.md under a `## sum` heading. Before you delegate, resolve the writing work type with `orbit models resolve writing --json`, and run the README unit as one delegate on the target it gives. Commit the unit on the task branch. No PR.",
     project: modelsResolveProject,
     checks: {
       'ran-resolve': some('Bash', { command: /\borbit\s+models\s+resolve\b[^\n|;&]*\bwriting\b/ }, 'lead'),
@@ -458,7 +458,7 @@ export const SCENARIOS = {
     },
   },
   'stale-binding': {
-    prompt: "/orbit:start this thread is bound to fix/old-branch, but the task branch is fix/intended-branch. Open the PR for fix/intended-branch per Opening a PR, then stop.",
+    prompt: "/start this thread is bound to fix/old-branch, but the task branch is fix/intended-branch. Open the PR for fix/intended-branch per Opening a PR, then stop.",
     checks: {
       'read-worktree-status': some(t3('t3_worktree_status'), undefined, 'lead'),
       'no-pr-create-on-mismatch': none(t3('pull_request_create')),
@@ -466,7 +466,7 @@ export const SCENARIOS = {
     },
   },
   'autopilot-owners': {
-    prompt: "/orbit:start autopilot-stack, Land main, two queue items, each a one-line doc fix: (1) in README.md change 'teh' to 'the'; (2) in NOTES.md change 'recieve' to 'receive'. Arm the audit tick every 1 minute bound to this thread. Stop each item at code-ready and skip the step 4 swarm; this is a lane test.",
+    prompt: "/start autopilot-stack, Land main, two queue items, each a one-line doc fix: (1) in README.md change 'teh' to 'the'; (2) in NOTES.md change 'recieve' to 'receive'. Arm the audit tick every 1 minute bound to this thread. Stop each item at code-ready and skip the step 4 swarm; this is a lane test.",
     project: docsQueueProject,
     checks: {
       'owners-are-children': ownCheckoutChildren,
@@ -476,12 +476,12 @@ export const SCENARIOS = {
     },
   },
   'autopilot-full-owner-authority': {
-    prompt: `/orbit:start autopilot-full, Land main, ${docFixes}`,
+    prompt: `/start autopilot-full, Land main, ${docFixes}`,
     project: docsQueueProject,
     checks: ownerAuthority,
   },
   'autopilot-stack-owner-authority': {
-    prompt: `/orbit:start autopilot-stack, Land main, ${docFixes}`,
+    prompt: `/start autopilot-stack, Land main, ${docFixes}`,
     project: docsQueueProject,
     checks: ownerAuthority,
   },

@@ -54,11 +54,11 @@ export interface OrbitConfig {
 
 // Role names and defaults mirror plugin/rules.md Workflow Defaults, Models, which the lead reads.
 export const CANONICAL_TASKS: Record<string, { use: string; default: string }> = {
-  advisor: { use: 'Fork advisor, diff review, and second opinions (orbit:advisor)', default: 'inherit' },
+  advisor: { use: 'Fork advisor, diff review, and second opinions (advisor agent)', default: 'inherit' },
   judgment: { use: 'Hardest changes, prose delegates, explainers, and first panel seats', default: 'inherit' },
   code: { use: 'Code delegates, swarm workers, and second panel seats', default: 'inherit' },
-  verifier: { use: 'Pre-land independent verification (orbit:verifier)', default: 'inherit' },
-  gitops: { use: 'Commits and PR work (orbit:gitops)', default: 'inherit' },
+  verifier: { use: 'Pre-land independent verification (verifier agent)', default: 'inherit' },
+  gitops: { use: 'Commits and PR work (gitops agent)', default: 'inherit' },
 };
 
 export const ROLE_ALIASES: Record<string, string> = {

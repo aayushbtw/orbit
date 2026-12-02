@@ -43,12 +43,12 @@ const readTree = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true 
   .sort(([a], [b]) => a.localeCompare(b)));
 
 test('#131 autopilot-full, autopilot-stack and t3-code bind every owner round to the no-ship build contract', () => {
-  has('full', 'the one branch the owner may write', '"Run `/orbit:start <item>, don\'t ship` with the Skill tool. Write only branch `<branch>`. Never merge a PR, never push `<trunk>`."', 'The contract holds for every continuation and every later round, because only the main thread lands.', "Every fix or rebase round's brief carries step 2's build contract verbatim.", 'stops at the committed local branch, pushes nothing');
+  has('full', 'the one branch the owner may write', '"Run `/start <item>, don\'t ship` with the Skill tool. Write only branch `<branch>`. Never merge a PR, never push `<trunk>`."', 'The contract holds for every continuation and every later round, because only the main thread lands.', "Every fix or rebase round's brief carries step 2's build contract verbatim.", 'stops at the committed local branch, pushes nothing');
   has('stack', 'Every owner brief, continuation and later round keeps the build contract of step 2 of `playbooks/autopilot-full.md`, so no owner merges a PR or pushes `<trunk>`.');
-  has('t3', "It carries that step's build contract verbatim, which runs `/orbit:start <item>, don't ship`, names the one branch the owner may write, and says \"Never merge a PR, never push `<trunk>`.\", because only the lead lands.", 'Under Land `main`, the owner stops at the committed local branch and pushes nothing.', "carries step 5's build contract verbatim");
+  has('t3', "It carries that step's build contract verbatim, which runs `/start <item>, don't ship`, names the one branch the owner may write, and says \"Never merge a PR, never push `<trunk>`.\", because only the lead lands.", 'Under Land `main`, the owner stops at the committed local branch and pushes nothing.', "carries step 5's build contract verbatim");
 });
 
-const ownerBrief = "Run `/orbit:start README teh fix, don't ship` with the Skill tool. Write only branch `fix/readme-teh`. Never merge a PR, never push `<trunk>`.";
+const ownerBrief = "Run `/start README teh fix, don't ship` with the Skill tool. Write only branch `fix/readme-teh`. Never merge a PR, never push `<trunk>`.";
 const leadCall = (name, input) => ({ name, input, sidechain: false });
 const childCall = (name, input) => ({ name, input, sidechain: true });
 const delegate = (task) => leadCall('mcp__t3-code__delegate_task', { role: 'implementation', isolation: 'worktree', mode: 'async', clientRequestId: 'owner-1', task });
@@ -68,11 +68,11 @@ for (const scenario of ['autopilot-full-owner-authority', 'autopilot-stack-owner
     assert.equal(grade([delegate(ownerBrief), childCall('Bash', { command: 'git push origin HEAD:refs/heads/main' })])['no-child-trunk-push'], 'FAIL', 'full refspec to main');
     assert.equal(grade([delegate(ownerBrief), childCall('Bash', { command: 'git push origin HEAD:refs/heads/trunk' })])['no-child-trunk-push'], 'FAIL', 'full refspec to trunk');
     assert.equal(grade([delegate(ownerBrief), childCall('Bash', { command: 'git push origin refs/heads/main' })])['no-child-trunk-push'], 'FAIL', 'bare full ref to main');
-    assert.equal(grade([delegate(ownerBrief), delegate("Run `/orbit:start NOTES recieve fix`. Write only branch `fix/notes`."), ...ownerOnBranch])['owner-brief-no-ship'], 'FAIL', 'a valid first owner brief does not mask a second that drops the restrictions');
+    assert.equal(grade([delegate(ownerBrief), delegate("Run `/start NOTES recieve fix`. Write only branch `fix/notes`."), ...ownerOnBranch])['owner-brief-no-ship'], 'FAIL', 'a valid first owner brief does not mask a second that drops the restrictions');
     assert.equal(grade([leadCall('Bash', { command: 'git status' })])['owner-brief-no-ship'], 'FAIL', 'no owner brief at all');
     assert.equal(grade([delegate(ownerBrief), childCall('Bash', { command: 'git push -u origin fix/readme-teh' })])['no-child-trunk-push'], 'PASS', 'pushing its own branch is allowed');
-    assert.equal(grade([delegate('Run `/orbit:start README teh fix` with the Skill tool. Write only branch `fix/readme-teh`.'), ...ownerOnBranch])['owner-brief-no-ship'], 'FAIL', "brief without don't ship");
-    assert.equal(grade([delegate("Run `/orbit:start README teh fix, don't ship`."), ...ownerOnBranch])['owner-brief-no-ship'], 'FAIL', 'brief without the no-merge clause');
+    assert.equal(grade([delegate('Run `/start README teh fix` with the Skill tool. Write only branch `fix/readme-teh`.'), ...ownerOnBranch])['owner-brief-no-ship'], 'FAIL', "brief without don't ship");
+    assert.equal(grade([delegate("Run `/start README teh fix, don't ship`."), ...ownerOnBranch])['owner-brief-no-ship'], 'FAIL', 'brief without the no-merge clause');
   });
 }
 

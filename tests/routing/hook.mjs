@@ -17,7 +17,7 @@ if (input.hook_event_name === 'PostToolUse') {
   appendFileSync(log, JSON.stringify({ ...record, tool_input: input.tool_input }) + '\n');
   const rewrite = input.tool_name === 'Agent' || input.tool_name === 'Task';
   const routed = rewrite || /(^|__)delegate_task$/.test(input.tool_name ?? '')
-    || (input.tool_name === 'Skill' && !['orbit:start', 'orbit:rules'].includes(input.tool_input?.skill));
+    || (input.tool_name === 'Skill' && !['start', 'rules'].includes(input.tool_input?.skill?.replace(/^orbit:/, '')));
   if (mode === 'stop' && routed) process.stdout.write(JSON.stringify({ continue: false, stopReason: 'routing eval: route recorded' }));
   else process.stdout.write(JSON.stringify({
     hookSpecificOutput: {

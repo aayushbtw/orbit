@@ -1,6 +1,6 @@
 ---
 name: why
-description: Explain why code is the way it is (design rationale, regressions, postmortems, thresholds) from the commits and PR discussions behind it, plus other sources when that trail is thin, citing the record and marking inferences. Use for /orbit:why; use /orbit:how for runtime behavior.
+description: Explain why code is the way it is (design rationale, regressions, postmortems, thresholds) from the commits and PR discussions behind it, plus other sources when that trail is thin, citing the record and marking inferences. Use for /why; use /how for runtime behavior.
 ---
 
 # Why

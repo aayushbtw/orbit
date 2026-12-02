@@ -1,13 +1,13 @@
 # Start a task
 
-Almost every piece of work in orbit begins with one command, `/orbit:start`, followed by what you want. Claude reads the goal, picks one of orbit's flows for it, writes that flow's steps as a todo list, and works through the list.
+Almost every piece of work in orbit begins with one command, `/start`, followed by what you want. Claude reads the goal, picks one of orbit's flows for it, writes that flow's steps as a todo list, and works through the list.
 
 ## Give the goal, not the steps
 
 Describe the outcome you want and anything you already know. Leave the order of work to Claude.
 
 ```text
-/orbit:start after login, users land on /home instead of the page they came from. the original URL is in the `next` query param.
+/start after login, users land on /home instead of the page they came from. the original URL is in the `next` query param.
 ```
 
 That prompt names a symptom and a clue. It doesn't say "read the auth code, add logging, then patch the redirect". Orbit's flows already hold the order of steps, plus gates such as a fresh worktree and a delegate for each unit of code. A bug fix, for example, reproduces the bug before anyone writes a fix. If you list the steps yourself, you trade that order for one you made up on the spot.
@@ -15,12 +15,12 @@ That prompt names a symptom and a clue. It doesn't say "read the auth code, add 
 The goal can be short. It only needs to be clear enough to act on. Claude asks you a question only when the goal itself is unclear.
 
 ```text
-/orbit:start add a --json flag to the export command so scripts can read its output
+/start add a --json flag to the export command so scripts can read its output
 ```
 
 ## Claude picks the flow
 
-The first thing `/orbit:start` does is sort the goal by what you ask for. Each kind of ask has its own playbook, because a question, a defect, and a slow endpoint need different work. A question needs evidence and no edits. A defect needs a reproduction before a fix. A slow path needs a baseline number before any change.
+The first thing `/start` does is sort the goal by what you ask for. Each kind of ask has its own playbook, because a question, a defect, and a slow endpoint need different work. A question needs evidence and no edits. A defect needs a reproduction before a fix. A slow path needs a baseline number before any change.
 
 | You ask for | Flow | It ends with |
 | --- | --- | --- |
@@ -31,21 +31,21 @@ The first thing `/orbit:start` does is sort the goal by what you ask for. Each k
 | A measured slowness, fixed once | `perf` | A shipped change, measured against a baseline |
 | One metric moved toward a target over many rounds | `hillclimb` | One commit per accepted win |
 | A call between designs | `prototype` | A recommendation and a throwaway sketch. Nothing ships. |
-| Large or cross-cutting work, "run this whole project", work you step away from, or work no flow fits | `/orbit:figure-it-out` | Phases it designs itself, with a decision log |
+| Large or cross-cutting work, "run this whole project", work you step away from, or work no flow fits | `/figure-it-out` | Phases it designs itself, with a decision log |
 | "autopilot this queue" | `autopilot-full` | Each item merged by its own owner |
 | "build the stack, I'll land it" | `autopilot-stack` | Verified PRs that you land |
 | A plan for work across phases or PRs | `multi-phase-plan` | A plan that waits for your go |
 | "babysit this", "get it green" or "check on PR 42" | `babysit` | A merge-ready PR. It never merges. |
-| Landing a green stack | `/orbit:ship` | The verified PRs, landed |
+| Landing a green stack | `/ship` | The verified PRs, landed |
 
 [Work while you're away](./06-hands-off.md) covers the autopilot flows and figure-it-out. [Prove it works, then ship](./05-prove-and-ship.md) covers Babysit and Shipping.
 
 ```text
-/orbit:start rename UserRecord to Account across the server package. no behavior change.
+/start rename UserRecord to Account across the server package. no behavior change.
 ```
 
 ```text
-/orbit:start the search endpoint takes 900 ms on a cold cache. get it under 300.
+/start the search endpoint takes 900 ms on a cold cache. get it under 300.
 ```
 
 The first is a `refactor`. The second is a `perf` task, because it names a slowness and a number to beat.
@@ -75,7 +75,7 @@ For a change, the list continues past the flow's own steps. Opening a PR comes n
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/docs-dark.svg">
-  <img alt="Three swimlanes for you, Claude and subagents. You name the goal with /orbit:start. Claude picks the flow, a question stops at its answer, and a change gets a worktree off origin/main and reads the project guidance. For each unit, poteto-agent writes it, Claude reads and runs it, and gitops commits it. Then come interrogate on a contested design, deslop, comment-sicko and the PR or branch. If you said don't ship, the task stops and tells you to run /orbit:ship. Otherwise Babysit drives a PR to merge-ready under Land pr and a fresh verifier runs the change. On PASS, gitops lands it. On FAIL, nothing lands and the reply carries a repro. Dashed boxes run only when they apply." src="../diagrams/docs-light.svg">
+  <img alt="Three swimlanes for you, Claude and subagents. You name the goal with /start. Claude picks the flow, a question stops at its answer, and a change gets a worktree off origin/main and reads the project guidance. For each unit, poteto-agent writes it, Claude reads and runs it, and gitops commits it. Then come interrogate on a contested design, deslop, comment-sicko and the PR or branch. If you said don't ship, the task stops and tells you to run /ship. Otherwise Babysit drives a PR to merge-ready under Land pr and a fresh verifier runs the change. On PASS, gitops lands it. On FAIL, nothing lands and the reply carries a repro. Dashed boxes run only when they apply." src="../diagrams/docs-light.svg">
 </picture>
 
 ## A change ships by default
@@ -87,16 +87,16 @@ The verifier has to be a different agent because an author checks what it meant 
 To keep the change but land it yourself, put "don't ship" or "I'll land it" in the goal:
 
 ```text
-/orbit:start add a --dry-run flag to the cleanup script. I'll land it.
+/start add a --dry-run flag to the cleanup script. I'll land it.
 ```
 
-The flow stays the same and stops at Opening a PR. You get the PR link, or under Land `main` the worktree path and branch. Run `/orbit:ship` when you're ready, and the same verifier runs first. [Make orbit fit your project](./08-make-it-fit.md) explains the Land line that picks between `pr` and `main`.
+The flow stays the same and stops at Opening a PR. You get the PR link, or under Land `main` the worktree path and branch. Run `/ship` when you're ready, and the same verifier runs first. [Make orbit fit your project](./08-make-it-fit.md) explains the Land line that picks between `pr` and `main`.
 
 ## Read the reply
 
 Every task ends with a short reply in plain sentences. It says what the task did and links the PR or the landed commit. It also names each part that did not go to plan: a part of the goal not done, a skipped step, a check that failed or ran on a fallback, and anything left behind, such as a worktree or an open PR. When nothing went wrong, the reply leaves that part out. The steps that ran as planned go in the PR body, not the reply.
 
-When something waits on you, the reply names the command. After "don't ship", run `/orbit:ship` to verify and land. After a pause, open a new session and run `/orbit:session-pickup`.
+When something waits on you, the reply names the command. After "don't ship", run `/ship` to verify and land. After a pause, open a new session and run `/session-pickup`.
 
 ## Steer a task in progress
 

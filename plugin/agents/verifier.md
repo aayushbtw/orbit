@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Runs a change the way a user would before it lands and returns PASS, PASS+NOTES or FAIL. Spawned fresh by the shipping playbook (/orbit:ship) or the autopilot-full root; never the agent that wrote the change.
+description: Runs a change the way a user would before it lands and returns PASS, PASS+NOTES or FAIL. Spawned fresh by the shipping playbook (/ship) or the autopilot-full root; never the agent that wrote the change.
 effort: high
 tools: Read, Grep, Glob, Bash, Write, ToolSearch, mcp__t3-code__list_thread_pull_requests, mcp__t3-code__t3_thread_read
 ---

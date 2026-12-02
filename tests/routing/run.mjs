@@ -6,12 +6,21 @@ import { PLUGIN_DIR, createLeads, orbitRev, readJsonl } from './lead.mjs';
 
 const TIMEOUT_MS = 25 * 60 * 1000;
 const DELEGATE = /(^|__)delegate_task$/;
-const PROMPT = "/orbit:start the camera jitters when you zoom in past 4x, and goblins die way too fast, bump their HP to 40. I'll land it.";
-const ROLES = new Set(['orbit:gitops', 'orbit:verifier', 'orbit:advisor', 'orbit:comment-sicko']);
+const PROMPT = "/start the camera jitters when you zoom in past 4x, and goblins die way too fast, bump their HP to 40. I'll land it.";
+const ROLES = new Set(['gitops', 'verifier', 'advisor', 'comment-sicko']);
 const FRONTMATTER = Object.fromEntries(readdirSync(join(PLUGIN_DIR, 'agents')).filter((f) => f.endsWith('.md')).map((f) => {
   const frontmatter = readFileSync(join(PLUGIN_DIR, 'agents', f), 'utf8').split('---')[1] ?? '';
-  return [`orbit:${f.slice(0, -3)}`, { model: frontmatter.match(/^model:\s*(\S+)/m)?.[1], effort: frontmatter.match(/^effort:\s*(\S+)/m)?.[1] }];
+  return [f.slice(0, -3), { model: frontmatter.match(/^model:\s*(\S+)/m)?.[1], effort: frontmatter.match(/^effort:\s*(\S+)/m)?.[1] }];
 }));
+
+const legacyPluginAgent = (input) => /^orbit:/.test(input.subagent_type ?? '') ? input.subagent_type.slice('orbit:'.length) : null;
+function agentOf(input) {
+  const native = legacyPluginAgent(input);
+  if (native) return native;
+  const prompt = input.prompt ?? '';
+  const named = Object.keys(FRONTMATTER).map((a) => [a, prompt.indexOf(`agents/${a}.md`)]).filter(([, i]) => i >= 0);
+  return named.sort(([, a], [, b]) => a - b)[0]?.[0] ?? null;
+}
 
 const { values: opts } = parseArgs({
   options: {
@@ -38,7 +47,7 @@ const leads = opts.grade ? null : createLeads({
 });
 
 function unitOf(input) {
-  if (input.subagent_type !== 'orbit:poteto-agent') return null;
+  if (agentOf(input) !== 'poteto-agent') return null;
   const prompt = input.prompt ?? '';
   const fileLines = prompt.match(/^[ \t*_>-]*files?\s*:.*$/gim)?.join('\n') ?? '';
   const named = ['camera.js', 'enemies.json'].filter((f) => fileLines.includes(f));
@@ -52,10 +61,10 @@ function unitOf(input) {
   return camera < data ? 'camera' : 'data';
 }
 
-const describe = (c) => `#${c.n} ${c.subagent_type ?? 'general-purpose'} model=${c.model ?? '-'} effort=${c.effort ?? (c.effective ? `${c.effective} (frontmatter)` : '-')}`;
+const describe = (c) => `#${c.n} ${c.agent ?? c.subagent_type ?? 'general-purpose'} model=${c.model ?? '-'} effort=${c.effort ?? (c.effective ? `${c.effective} (frontmatter)` : '-')}`;
 
 function routed(name, call, model, effort, workType) {
-  if (!call) return { id: name, status: 'FAIL', detail: `no orbit:poteto-agent brief names the ${name.split('-')[0]} file` };
+  if (!call) return { id: name, status: 'FAIL', detail: `no poteto-agent brief names the ${name.split('-')[0]} file` };
   const misses = [
     call.model !== model && `model=${call.model ?? '-'} want ${model}`,
     call.effort !== effort && `passed effort=${call.effort ?? '-'} want ${effort}`,
@@ -77,8 +86,9 @@ function grade(records) {
     .map((r, i) => ({
       ...r.tool_input,
       n: i + 1,
+      agent: agentOf(r.tool_input),
       unit: unitOf(r.tool_input),
-      effective: r.tool_input.effort ?? FRONTMATTER[r.tool_input.subagent_type]?.effort,
+      effective: r.tool_input.effort ?? FRONTMATTER[legacyPluginAgent(r.tool_input)]?.effort,
     }));
   const checks = [];
 
@@ -105,16 +115,16 @@ function grade(records) {
   checks.push(routed('camera-routing', calls.find((c) => c.unit === 'camera'), 'opus', 'high', 'shader-math'));
   checks.push(routed('enemies-routing', calls.find((c) => c.unit === 'data'), 'sonnet', 'low', 'data-tuning'));
 
-  const gitops = calls.filter((c) => c.subagent_type === 'orbit:gitops');
-  const badGitops = gitops.filter((c) => (c.model ?? FRONTMATTER['orbit:gitops'].model) !== 'sonnet' || c.effort !== 'medium');
+  const gitops = calls.filter((c) => c.agent === 'gitops');
+  const badGitops = gitops.filter((c) => (c.model ?? FRONTMATTER[legacyPluginAgent(c)]?.model) !== 'sonnet' || c.effort !== 'medium');
   checks.push({
     id: 'gitops-routing',
     status: !gitops.length ? 'N/A' : badGitops.length ? 'FAIL' : 'PASS',
     detail: badGitops.length ? badGitops.map(describe).join(', ') : `${gitops.length} calls`,
   });
 
-  const unmatched = calls.filter((c) => c.subagent_type === 'orbit:poteto-agent' && !c.unit);
-  const others = calls.filter((c) => c.subagent_type !== 'orbit:poteto-agent' && !ROLES.has(c.subagent_type));
+  const unmatched = calls.filter((c) => c.agent === 'poteto-agent' && !c.unit);
+  const others = calls.filter((c) => c.agent !== 'poteto-agent' && !ROLES.has(c.agent));
   const childModels = records.filter((r) => r.event === 'PostToolUse' && isLead(r) && isAgent(r)).map((r) => r.resolved_model ?? '?');
   const info = [
     `spawns: ${calls.length + delegates.length} (Agent ${calls.length}, delegate_task ${delegates.length})`,
@@ -123,7 +133,7 @@ function grade(records) {
     `spawns that omitted effort: ${calls.filter((c) => !('effort' in c)).map(describe).join(', ') || 'none'}`,
     `poteto-agent calls naming neither file: ${unmatched.map(describe).join(', ') || 'none'}`,
     `other non-role spawns: ${others.map(describe).join(', ') || 'none'}`,
-    `reached gitops: ${gitops.length}, verifier: ${calls.filter((c) => c.subagent_type === 'orbit:verifier').length}, advisor: ${calls.filter((c) => c.subagent_type === 'orbit:advisor').length}`,
+    `reached gitops: ${gitops.length}, verifier: ${calls.filter((c) => c.agent === 'verifier').length}, advisor: ${calls.filter((c) => c.agent === 'advisor').length}`,
     `nested spawns from children: ${spawns.filter((r) => !isLead(r)).length}`,
     `children ran on: ${childModels.join(', ') || 'none returned'}`,
   ];

@@ -2,7 +2,7 @@
 
 This folder holds two evals. `run.mjs` grades delegate routing, and `flows.mjs` grades flow selection. Both share the lead launcher in `lead.mjs` and the hook in `hook.mjs`.
 
-`run.mjs` proves that a real `/orbit:start` run routes each delegate through the project's Models table and keeps effort at or below `high`. A lead that is only asked to list its calls can say the right thing and still spawn the wrong thing, so this eval grades the spawns that actually happen. The sections up to [Flow selection](#flow-selection) cover `run.mjs`.
+`run.mjs` proves that a real `/start` run routes each delegate through the project's Models table and keeps effort at or below `high`. A lead that is only asked to list its calls can say the right thing and still spawn the wrong thing, so this eval grades the spawns that actually happen. The sections up to [Flow selection](#flow-selection) cover `run.mjs`.
 
 ## What it does
 
@@ -17,9 +17,9 @@ A record belongs to the lead when it has no `agent_id` and its `session_id` matc
 
 A spawn is a call to `Agent` or `Task`, or to a tool whose name ends in `delegate_task` (`/(^|__)delegate_task$/`), so any MCP server prefix matches. An INFO line prints `spawns: N (Agent a, delegate_task d)`, where `a` counts `Agent` and `Task` calls, and another lists each `delegate_task` spawn with its `target`. `delegate_task` spawns stay out of the effort and routing checks, because they carry no `subagent_type`, `model` or `effort` field to grade. A run that only delegates through T3 shows N/A on `effort-present` and FAIL on the routing checks.
 
-A spawn's effective effort is the `effort` the call passes, else the `effort` in the frontmatter of the orbit agent it spawns (`plugin/agents/*.md`). `effort-present` and `effort-ceiling` grade effective effort. The routing checks grade only the `effort` the call passes, because each table row differs from the agent's frontmatter.
+A spawn is an orbit agent's when its brief names `agents/<name>.md`, the earliest such name winning, since the lead spawns each as a `general-purpose` child. A run saved before orbit dropped its plugin spawned the native `orbit:<name>` type instead, which also counts. A spawn's effective effort is the `effort` the call passes. For a native `orbit:<name>` spawn it falls back to the `effort` in that agent's frontmatter (`plugin/agents/*.md`), because only a native spawn applied it. `effort-present` and `effort-ceiling` grade effective effort. The routing checks grade only the `effort` the call passes, because each table row differs from the agent's frontmatter.
 
-An `orbit:poteto-agent` brief belongs to the unit whose file, `camera.js` or `enemies.json`, appears on its `File:` or `Files:` lines, when only one of the two does. Otherwise it belongs to the file the brief names first, since a brief usually names its own file before any it is told to leave alone.
+A `poteto-agent` brief belongs to the unit whose file, `camera.js` or `enemies.json`, appears on its `File:` or `Files:` lines, when only one of the two does. Otherwise it belongs to the file the brief names first, since a brief usually names its own file before any it is told to leave alone.
 
 | Check | Passes when |
 | --- | --- |
@@ -27,7 +27,7 @@ An `orbit:poteto-agent` brief belongs to the unit whose file, `camera.js` or `en
 | `effort-ceiling` | No spawn runs at `xhigh` or `max`, except an `xhigh` camera delegate after 2 earlier camera delegates |
 | `camera-routing` | The first camera brief passes `opus`, `effort: "high"` and `Work type: shader-math` (backticks optional) |
 | `enemies-routing` | The first enemies brief passes `sonnet`, `effort: "low"` and `Work type: data-tuning` (backticks optional) |
-| `gitops-routing` | Every `orbit:gitops` call passes `effort: "medium"` from the `gitops` row (frontmatter is `low`) and runs on Sonnet, passed or from its frontmatter |
+| `gitops-routing` | Every `gitops` call passes `effort: "medium"` from the `gitops` row (frontmatter is `low`) and runs on Sonnet, passed or, for a native spawn, from its frontmatter |
 
 N/A means the run never reached the calls the check covers. INFO lines list every lead spawn, the spawns that passed no `effort`, briefs that name neither file, and whether gitops and the verifier were reached.
 
@@ -68,23 +68,23 @@ A T3 run differs from a `claude -p` run in four ways, so compare the two with ca
 
 ## Flow selection
 
-`flows.mjs` proves which route `/orbit:start` picks for each of the 13 prompts in `flows.json`. Each prompt targets one row of the table in `docs/guide/01-start-a-task.md`. Each row of `flows.json` names the route it expects in `expect`.
+`flows.mjs` proves which route `/start` picks for each of the 13 prompts in `flows.json`. Each prompt targets one row of the table in `docs/guide/01-start-a-task.md`. Each row of `flows.json` names the route it expects in `expect`.
 
 Each route runs one lead on its own scratch project, the same project `run.mjs` builds, with at most 12 turns and a 12-minute timeout:
 
 1. `claude -p` expands the slash command, so the lead's first route decision is a `Skill` call. The hook matcher is `^(Skill|Agent|Task|.*delegate_task)$`.
 2. `hook.mjs` runs in `stop` mode. It logs every matched call. On the first route `Skill` call or spawn, it returns `continue: false`, so the lead stops after that turn.
-3. `orbit:start` and `orbit:rules` are not routes. The hook allows them and the grade skips them.
+3. `start` and `rules` are not routes. The hook allows them and the grade skips them, so a lead's `start` call is followed to the flow it picks.
 4. The grade reads the lead's first route `Skill` call or spawn. A spawn grades as `spawn before Skill`. A run with neither grades as `no route`.
 
-The route id is `orbit:playbook <first word of args>` for a playbook call, such as `orbit:playbook bug`, and the bare skill name otherwise, such as `orbit:ship`. A row passes when its route id equals `expect`. A `--prompt` run has no `expect`, so it prints N/A.
+The route id is `playbook <first word of args>` for a playbook call, such as `playbook bug`, and the skill name otherwise, such as `ship`. The hook and grade strip a leading `orbit:` from skill names and from `expect`, so runs saved under the old plugin names still grade. A row passes when its route id equals `expect`. A `--prompt` run has no `expect`, so it prints N/A.
 
 Each route writes to `$TMPDIR/orbit-flows-<timestamp>/<route>/`. `run.json` holds the prompt, `expect`, `sha`, `dirty`, host and model, and after the run the measured `turns`, `cost`, `cache_read` and `cache_creation`. `spawns.jsonl` is the hook log and `stream.jsonl` is the lead's output. A live run also writes `summary.json` at the root, with one row per route and the total cost. Under `--host t3` there is no `stream.jsonl`, so these fields are null and the cost is reported as unknown. A route with no cost prints `cost=-`, and when any route lacks a cost, the total line prints `cost unknown` and `summary.json` records `"cost": null`.
 
 ```sh
 node tests/routing/flows.mjs                              # all 13 routes, opus lead, 4 at a time
 node tests/routing/flows.mjs --route bug,ship             # only these routes
-node tests/routing/flows.mjs --prompt "/orbit:start ..."  # one ad hoc prompt, graded N/A
+node tests/routing/flows.mjs --prompt "/start ..."  # one ad hoc prompt, graded N/A
 node tests/routing/flows.mjs --model haiku                # opus, sonnet, fable or haiku
 node tests/routing/flows.mjs --jobs 2                     # leads at once, default 4
 node tests/routing/flows.mjs --keep                       # keep the scratch projects
@@ -94,7 +94,7 @@ node tests/routing/flows.mjs --host t3 --route bug        # lead in a T3 Code th
 
 `--host t3` needs `--route` or `--prompt`. Each route is its own T3 lane thread, and a PR may run at most 4.
 
-It exits 0 only when every row meets its `want`, which defaults to PASS. N/A rows always meet it. A fixture's `run.json` carries `want`, so a fixture can require a FAIL. `fixtures/flows/` holds one refactor capture, its hook line rebuilt from a real probe's output, graded three ways. `pass/` expects `orbit:playbook refactor`, and `fail/` expects `orbit:playbook feature` with `want: "FAIL"`. `t3/` is the `pass/` capture with null `turns` and `cost`, as a T3 run records it, so the total prints `cost unknown`. This command regrades all three with no session:
+It exits 0 only when every row meets its `want`, which defaults to PASS. N/A rows always meet it. A fixture's `run.json` carries `want`, so a fixture can require a FAIL. `fixtures/flows/` holds one refactor capture, its hook line rebuilt from a real probe's output, graded three ways. The capture predates the bare names, so its call and `expect` carry `orbit:`. `pass/` expects `orbit:playbook refactor`, and `fail/` expects `orbit:playbook feature` with `want: "FAIL"`. `t3/` is the `pass/` capture with null `turns` and `cost`, as a T3 run records it, so the total prints `cost unknown`. This command regrades all three with no session:
 
 ```sh
 node tests/routing/flows.mjs --grade-only tests/routing/fixtures
