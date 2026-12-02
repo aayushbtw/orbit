@@ -1,6 +1,6 @@
 ---
 name: reflect
-description: Mine this session's transcript for durable learnings and route each to an edit on a skill it used. Use for /orbit:reflect.
+description: Mine this session's transcript for durable learnings and route each to an edit on a skill it used. Use for /reflect.
 disable-model-invocation: true
 ---
 
@@ -25,6 +25,6 @@ Read all of it. Look for corrections the user gave, commands and quirks the agen
 
 Keep a finding only if it will still hold in six months, would change what a future agent does, and routes to a skill the session used. Read that skill first and drop what it already says clearly. Drop one-offs and details that drift, such as SHAs, versions and counts. A skill that should have fired gets its description tuned. What a lint, script or check could enforce goes to the backlog, not into prose.
 
-Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, each Backlog item as a `/orbit:correct <pattern>` candidate, and wait for approval before editing any skill.
+Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, each Backlog item as a `/correct <pattern>` candidate, and wait for approval before editing any skill.
 
 After approval, make each small edit yourself. Hand a new section, an edit over ~10 lines or a description tune to the `skill-creator` skill if installed, else make it yourself. Edit a plugin skill in its source repo, never the copy under `~/.claude/plugins/cache/`, which updates overwrite. If the skill is vendored (listed in that repo's `skills.json`), also add the change to its `edits`.

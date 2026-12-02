@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /orbit:arena, 'arena this', 'throw it in the arena', the arena step of /orbit:architect, or when one attempt at a non-trivial artifact would lock in the wrong shape."
+description: "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in the arena', the arena step of /architect, or when one attempt at a non-trivial artifact would lock in the wrong shape."
 ---
 
 # Arena
@@ -15,7 +15,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Pick the runners. Default to two runners, each an `Agent` call with `subagent_type: "orbit:poteto-agent"`, one on the `judgment` model and one on the `code` model (rules.md Workflow Defaults, Models). Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each runner's `effort` for the job, per "Match the model to the job" in orbit's rules.md.
+3. Pick the runners. Default to two runners, each a fresh `poteto-agent`, one on the `judgment` model and one on the `code` model (rules.md Workflow Defaults, Models). Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each runner's `effort` for the job, per "Match the model to the job" in orbit's rules.md.
 4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill. A worktree runner runs per the host adapter's Where a child runs section (rules.md Delegation, **Host tools.**), under the playbook Delegate gate's parallel exception.
 
 ## Phase B: Fan out
@@ -36,7 +36,7 @@ Pick the base a future maintainer can extend most easily without breaking invari
 
 ## Phase E: Graft
 
-Walk each losing candidate once more for what is worth porting into the base, usually one or two things per candidate, not most of it. Fold each graft in by hand, per the **redesign-from-first-principles** principle skill, so the result stays coherent under one mental model. Don't paste mechanically. In an /orbit:playbook flow, each runner commits its candidate in its own checkout, gitops cherry-picks the base's commit onto the task branch, and a fresh `orbit:poteto-agent` folds in the grafts, per the Delegate gate. You settle the runners only after the grafts are in.
+Walk each losing candidate once more for what is worth porting into the base, usually one or two things per candidate, not most of it. Fold each graft in by hand, per the **redesign-from-first-principles** principle skill, so the result stays coherent under one mental model. Don't paste mechanically. In a /playbook flow, each runner commits its candidate in its own checkout, gitops cherry-picks the base's commit onto the task branch, and a fresh `poteto-agent` folds in the grafts, per the Delegate gate. You settle the runners only after the grafts are in.
 
 If the candidates converge on one shape, that is strong agreement. Note it and ship the consensus shape. No graft is needed. If they wildly diverge, Phase A was under-specified. Reframe and re-run rather than averaging the divergence.
 

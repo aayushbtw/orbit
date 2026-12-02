@@ -10,9 +10,9 @@ Without a block, orbit uses these defaults:
 
 - **Check.** `vpr check`, then `vpr build` and `vpr test` if those scripts exist.
 - **Land.** `main`. Each change gets its own worktree off `origin/main`, and Shipping fast-forwards `main` to it.
-- **Review.** `/orbit:interrogate` runs before shipping when the design is contested.
+- **Review.** `/interrogate` runs before shipping when the design is contested.
 - **Parallel.** At most 4 agents that build, test or run the app run at once. Read-only agents don't count.
-- **Models.** No work types, and every role runs on your session model, or `CLAUDE_CODE_SUBAGENT_MODEL` when it is set. Prose delegates, such as a docs unit, run on the `judgment` model. Code delegates tier by difficulty, so the hardest also run on the `judgment` model and the rest on the `code` model. The `judgment` model also runs one side of each two-model panel, autopilot owners and the `how` explainer. The `code` model also runs the other side, swarm workers and `/orbit:recall`'s source investigators. gitops runs at `low`, and the verifier and the advisor at `high`, each from its agent file.
+- **Models.** No work types, and every role runs on your session model, or `CLAUDE_CODE_SUBAGENT_MODEL` when it is set. Prose delegates, such as a docs unit, run on the `judgment` model. Code delegates tier by difficulty, so the hardest also run on the `judgment` model and the rest on the `code` model. The `judgment` model also runs one side of each two-model panel, autopilot owners and the `how` explainer. The `code` model also runs the other side, swarm workers and `/recall`'s source investigators. gitops runs at `low`, and the verifier and the advisor at `high`, each from its agent file.
 
 The block lists only what differs. Start from [`plugin/skills/setup/workflow-block.md`](../../plugin/skills/setup/workflow-block.md), paste it into AGENTS.md, and delete every line that doesn't apply. The template says not to create a CLAUDE.md for it. Here is a block for a project that opens PRs, has two folders with their own conventions, and routes two kinds of work to their own models:
 
@@ -39,9 +39,9 @@ Each line does one job:
 | --- | --- | --- |
 | Check | The command that proves a change is sound | The flows' verify steps. Under Land `main`, Shipping runs it in place of CI. |
 | Land | `pr` to land through pull requests, plus the merge method if it isn't squash | Opening a PR opens the PR, Babysit drives it to merge-ready, and Shipping merges it. Under either setting, a fresh verifier passes the change before it lands. |
-| Before code | Guidance for writing code under a path, as `<path>: <source>` entries separated by `;`. A source is a file to read, or a command that prints a skill or its path. | Each code delegate under that path, copied word for word into its brief. Also read before editing and provided to `/orbit:interrogate`. |
-| Review also checks | Docs to read when reviewing. Scope one to a path with `src/server/: <source>`. | Shipping diff review and `/orbit:interrogate` |
-| Models | A `### Models` table with Task, Use for, Model and Effort columns. Each row is a work type of your own or one of orbit's six roles, `gitops`, `verifier`, `advisor`, `judgment`, `code` and `other-family`. An empty cell takes the same cell from Orbit's [user-wide configuration](../cli.md), else the default. | Every subagent Claude spawns, except Comment Sicko and a step that names its own model or effort, such as `/orbit:recall`. [Route work by work type](#route-work-by-work-type) explains how Claude picks a row. |
+| Before code | Guidance for writing code under a path, as `<path>: <source>` entries separated by `;`. A source is a file to read, or a command that prints a skill or its path. | Each code delegate under that path, copied word for word into its brief. Also read before editing and provided to `/interrogate`. |
+| Review also checks | Docs to read when reviewing. Scope one to a path with `src/server/: <source>`. | Shipping diff review and `/interrogate` |
+| Models | A `### Models` table with Task, Use for, Model and Effort columns. Each row is a work type of your own or one of orbit's six roles, `gitops`, `verifier`, `advisor`, `judgment`, `code` and `other-family`. An empty cell takes the same cell from Orbit's [user-wide configuration](../cli.md), else the default. | Every subagent Claude spawns, except Comment Sicko and a step that names its own model or effort, such as `/recall`. [Route work by work type](#route-work-by-work-type) explains how Claude picks a row. |
 
 Before code is the line that goes into the brief of the agent writing the code. Put guidance there that code under a path must follow. Put a doc in Review also checks when it matters for the plan and the review but not for each edit.
 
@@ -83,9 +83,9 @@ Before each spawn, Claude asks three questions in order. The first yes decides t
   <img alt="Claude asks three questions before each spawn, with a fallback when every answer is no. If the step picks its own model or effort, such as recall's haiku or the trail reviewer's tier, the spawn keeps it. Else, if the spawn names a role (gitops, verifier, advisor, judgment, code or other-family), it takes that role's row, where an empty cell falls through to the user file, else the default. Else, if a work type fits the poteto-agent unit, it takes that work type's row, which can step up after n failed tries. Else Claude tiers by difficulty, with the hardest change or prose on judgment and the rest on code, and when the project has work types the reply names the unit so you can add a row." src="../diagrams/guide-models-light.svg">
 </picture>
 
-1. A step that names its own model or effort keeps it. `/orbit:recall`'s fan-out runs on the `code` model at `low`, and the trail reviewer in `show-me-your-work` picks its own model.
-2. A spawn that names a role takes that role's row. gitops, the verifier and the advisor each take their own row. A panel's seat on another family takes the `other-family` row. Interrogate's adversaries, arena's runners, swarm workers, autopilot owners, the `/orbit:how` explainer and `/orbit:recall`'s source investigators each name `judgment` or `code`. A two-model panel never takes a work type, so its sides follow only the `judgment` and `code` rows. Comment Sicko takes no row, so it keeps its agent file's effort and runs on the default subagent model.
-3. Any other `orbit:poteto-agent` spawn takes the work type whose Use for fits its unit. That covers code delegates and their fix rounds.
+1. A step that names its own model or effort keeps it. `/recall`'s fan-out runs on the `code` model at `low`, and the trail reviewer in `show-me-your-work` picks its own model.
+2. A spawn that names a role takes that role's row. gitops, the verifier and the advisor each take their own row. A panel's seat on another family takes the `other-family` row. Interrogate's adversaries, arena's runners, swarm workers, autopilot owners, the `/how` explainer and `/recall`'s source investigators each name `judgment` or `code`. A two-model panel never takes a work type, so its sides follow only the `judgment` and `code` rows. Comment Sicko takes no row, so it keeps its agent file's effort and runs on the default subagent model.
+3. Any other `poteto-agent` spawn takes the work type whose Use for fits its unit. That covers code delegates and their fix rounds.
 4. A unit that no work type fits runs as it does with no table. A prose unit, such as docs or a written explanation, runs on the `judgment` model. A code unit tiers by difficulty. The hardest change, such as a cross-cutting design or a subtle algorithm, runs on the `judgment` model, and the rest run on the `code` model. When the project has work types, Claude's reply names each unit that none of them fit, so you can add a row.
 
 A row reaches subagents only. Claude plans in your session, on the model you picked with `/model`. The game's `phase-planning` row reaches the subagents Claude spawns for planning work, not the planning in your chat.
@@ -116,11 +116,11 @@ Under the defaults every role inherits the session's model, so the `judgment` an
 | `code` | | claudeAgent/claude-sonnet-5-5 | |
 ```
 
-The row moves every spawn on the `code` role to that model. That covers one side of each panel, swarm workers, `/orbit:recall`'s source investigators, and every code delegate that no work type fits and isn't the hardest. The row doesn't move gitops, the verifier, the advisor or Comment Sicko. To keep most code on the session model while the panels gain a second model, give that kind of code its own work type.
+The row moves every spawn on the `code` role to that model. That covers one side of each panel, swarm workers, `/recall`'s source investigators, and every code delegate that no work type fits and isn't the hardest. The row doesn't move gitops, the verifier, the advisor or Comment Sicko. To keep most code on the session model while the panels gain a second model, give that kind of code its own work type.
 
 ### Give the panels a second family in T3 Code
 
-Under T3 Code, a panel can fill one seat on another model family, such as a Codex model, instead of a second model of the lead's family. Five seats work this way. They are arena's judge, interrogate's second adversary, the trail reviewer in `show-me-your-work`, the audit seat in `autopilot-full`, and the verifier when its own row says so. `/orbit:setup` writes the `other-family` row to the user-wide store for every project, `~/.config/orbit/config.json`, with `orbit models set`. A project can set its own row:
+Under T3 Code, a panel can fill one seat on another model family, such as a Codex model, instead of a second model of the lead's family. Five seats work this way. They are arena's judge, interrogate's second adversary, the trail reviewer in `show-me-your-work`, the audit seat in `autopilot-full`, and the verifier when its own row says so. `/setup` writes the `other-family` row to the user-wide store for every project, `~/.config/orbit/config.json`, with `orbit models set`. A project can set its own row:
 
 ```md
 | `other-family` | | codex, gemini | |
@@ -174,12 +174,12 @@ A smoke run of the routing eval (`tests/routing/run.mjs`, one run per lead, 2026
 
 A rule that only matters for one folder goes in an AGENTS.md (or CLAUDE.md) inside that folder, such as `src/payments/AGENTS.md`. Before editing or reviewing, read every such file in the folders a change touches and in the folders above them. Also read each `.claude/rules/` file whose `paths` match. Use a Before code entry for a rule that every code delegate under a path must load.
 
-## Fix a repeated mistake with /orbit:correct
+## Fix a repeated mistake with /correct
 
-Correcting Claude in chat fixes the current session. The next session can make the same mistake again. `/orbit:correct` puts a guard in the repo, so the mistake stops for every session after this one.
+Correcting Claude in chat fixes the current session. The next session can make the same mistake again. `/correct` puts a guard in the repo, so the mistake stops for every session after this one.
 
 ```text
-/orbit:correct agents keep importing moment even though the project uses date-fns
+/correct agents keep importing moment even though the project uses date-fns
 ```
 
 It adds the guard at the highest level that works, taking the first one that fits:
@@ -191,30 +191,30 @@ It adds the guard at the highest level that works, taking the first one that fit
 
 For the first three levels, it runs the guard against the bad code and shows it fail. It adds one guard per run and shows you the diff.
 
-It also keeps a "Mistakes made before" table in the nearest AGENTS.md, which pairs each rule with what enforces it. When a rule is already in the table and nothing enforces it, the mistake counts as a repeat, and `/orbit:correct` adds a guard at the highest level that works in the same change. A rule leaves the table once its mistake can't happen.
+It also keeps a "Mistakes made before" table in the nearest AGENTS.md, which pairs each rule with what enforces it. When a rule is already in the table and nothing enforces it, the mistake counts as a repeat, and `/correct` adds a guard at the highest level that works in the same change. A rule leaves the table once its mistake can't happen.
 
 Run it with no argument and it reads recent commits, reverts, and review comments for a mistake that happened twice. If none repeats, it asks you which one to fix.
 
-## Learn from a whole session with /orbit:reflect
+## Learn from a whole session with /reflect
 
-`/orbit:correct` fixes one mistake in your repo. `/orbit:reflect` looks at a whole session and improves the skills Claude used in it.
+`/correct` fixes one mistake in your repo. `/reflect` looks at a whole session and improves the skills Claude used in it.
 
 ```text
-/orbit:reflect
+/reflect
 ```
 
 It reads the transcript of the current session and its subagents, and no other session. Claude reads it for corrections, discovered commands, skipped checks and skills that should have fired, keeps only lessons that will still hold in six months, and sorts them into Accepted, Rejected, and Backlog.
 
 Accepted items are skill edits. Reflect shows you the full list and waits for your approval, because a skill edit changes every future session that uses that skill. You pick the subset to apply. It edits a plugin skill in that plugin's source repo, never the cached copy that an update would overwrite.
 
-Backlog items are lessons that a lint, a script, or a check would enforce better than prose. They come back as `/orbit:correct` candidates.
+Backlog items are lessons that a lint, a script, or a check would enforce better than prose. They come back as `/correct` candidates.
 
-## Capture your style with /orbit:automate-me
+## Capture your style with /automate-me
 
-Orbit's rules describe one general way of working. `/orbit:automate-me` writes a skill for yours, named after you, such as `jay-mode`.
+Orbit's rules describe one general way of working. `/automate-me` writes a skill for yours, named after you, such as `jay-mode`.
 
 ```text
-/orbit:automate-me update my mode skill. I stopped wanting a test plan in PR bodies.
+/automate-me update my mode skill. I stopped wanting a test plan in PR bodies.
 ```
 
 It mines your recent transcripts in the current workspace only, split into slices that parallel subagents read. A pattern that shows up in two or more slices counts. A lone signal is usually dropped. Then it asks you a few multiple-choice questions and one open question, to catch what the history missed.
@@ -227,10 +227,10 @@ A new worktree holds only tracked files. When your Check needs a gitignored file
 
 ## Clean up old worktrees
 
-Every change gets its own T3 worktree, so parallel sessions never share a checkout. When a change lands, Shipping removes its worktree and the verifier's and owners' worktrees. It deletes the branch only when the branch holds nothing that did not land, and it never switches or updates your main checkout. A worktree with uncommitted changes stays, and so does the worktree of a T3 thread that T3 bound to it. The reply names each worktree and branch that stays. Worktrees from abandoned or unshipped tasks still add up on disk. `/orbit:worktree-cleanup` removes them, and it also runs when you ask Claude to clean up worktrees or free up space.
+Every change gets its own T3 worktree, so parallel sessions never share a checkout. When a change lands, Shipping removes its worktree and the verifier's and owners' worktrees. It deletes the branch only when the branch holds nothing that did not land, and it never switches or updates your main checkout. A worktree with uncommitted changes stays, and so does the worktree of a T3 thread that T3 bound to it. The reply names each worktree and branch that stays. Worktrees from abandoned or unshipped tasks still add up on disk. `/worktree-cleanup` removes them, and it also runs when you ask Claude to clean up worktrees or free up space.
 
 ```text
-/orbit:worktree-cleanup
+/worktree-cleanup
 ```
 
 It records free disk space, then runs an audit script that classifies each worktree by size, age, merge state, uncommitted work, PR state, and the newest chat that touched it. The audit only suggests what to remove. Claude asks you which sessions are still active and checks each candidate against your answer.

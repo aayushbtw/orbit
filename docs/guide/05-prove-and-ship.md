@@ -12,10 +12,10 @@ In the Shipping playbook, green CI and an approving bot review are not verdicts,
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/guide-ship-dark.svg">
-  <img alt="A built change goes through Opening a PR. Under Land pr, the branch opens as a PR. Under Land main, the branch stays local. A dashed line right after that marks where a task stops when you said don't ship, and /orbit:ship resumes from there. Past the line, Babysit drives a PR to merge-ready, and both paths reach the advisor's diff review. A blocking finding gets a fix first. Then a fresh verifier runs the change. On PASS or PASS+NOTES the change lands. On FAIL nothing lands, and the reply carries a repro." src="../diagrams/guide-ship-light.svg">
+  <img alt="A built change goes through Opening a PR. Under Land pr, the branch opens as a PR. Under Land main, the branch stays local. A dashed line right after that marks where a task stops when you said don't ship, and /ship resumes from there. Past the line, Babysit drives a PR to merge-ready, and both paths reach the advisor's diff review. A blocking finding gets a fix first. Then a fresh verifier runs the change. On PASS or PASS+NOTES the change lands. On FAIL nothing lands, and the reply carries a repro." src="../diagrams/guide-ship-light.svg">
 </picture>
 
-Every change ends in Opening a PR. It runs `/orbit:deslop` over the diff and `/orbit:no-comments` before review, and writes the title and description to a fixed shape. The title is a Conventional Commit such as `feat(export): add a --since flag`. The body is a one-minute briefing with sections such as `## Why`, `## Scope` and `## Verification`. [Build a change](./04-build-a-change.md) covers the commits that come before it.
+Every change ends in Opening a PR. It runs `/deslop` over the diff and `/no-comments` before review, and writes the title and description to a fixed shape. The title is a Conventional Commit such as `feat(export): add a --since flag`. The body is a one-minute briefing with sections such as `## Why`, `## Scope` and `## Verification`. [Build a change](./04-build-a-change.md) covers the commits that come before it.
 
 What opens next depends on the Land line in your project's Workflow block. Leave it out and Land is `main`.
 
@@ -34,7 +34,7 @@ The review covers the patch it read. It runs again, on what changed since, only 
 
 Shipping spawns one `verifier` per PR, fresh, in its own worktree. It has Read, Grep, Glob, Bash and Write. It uses Write only for scratch scripts under `/tmp`. It has no Edit, so it can't patch the change and then pass its own patch. It commits nothing. In T3 Code it also has two named T3 read tools, which it loads when the host serves them. It never uses T3's preview browser, which the user shares, and drives a UI through the control skill's own headless browser.
 
-In T3 Code, when the `verifier` row's Model is `other-family` or `other-family, inherit`, the verifier runs as a seat on a provider you listed in `/orbit:setup`. When every listed provider fails, Claude asks you before the native verifier runs, or holds the PR when no one can answer. It runs the native verifier without asking only when you said yes to setup's second question, which writes `other-family, inherit` in that row.
+In T3 Code, when the `verifier` row's Model is `other-family` or `other-family, inherit`, the verifier runs as a seat on a provider you listed in `/setup`. When every listed provider fails, Claude asks you before the native verifier runs, or holds the PR when no one can answer. It runs the native verifier without asking only when you said yes to setup's second question, which writes `other-family, inherit` in that row.
 
 Its brief holds the head SHA, the parent SHA, a paragraph on what the change is for, the changed paths, and the skill that drives your app. It checks out the head, runs the change, then checks out the parent and runs the same steps again. That second run is what turns an observation into evidence. "The export prints 40 rows" says little. "The parent printed 52 rows and the head prints 40, and the 12 missing rows are older than `--since`" says the change did its job.
 
@@ -53,7 +53,7 @@ The verifier needs a way to start and drive your app. With nothing else, it fall
 Run this once in a project that users can run or install:
 
 ```text
-/orbit:create-verification-skill
+/create-verification-skill
 ```
 
 Claude reads the repo, asks you only what it can't observe, and writes `.claude/skills/verify-<app>/`. Its SKILL.md has six sections:
@@ -70,7 +70,7 @@ A feature map in `features/` has an index plus one file per feature. Each file s
 Apps change, and the map drifts. When it does, run:
 
 ```text
-/orbit:maintain-verification-skill
+/maintain-verification-skill
 ```
 
 It reads each feature's source in parallel, drives every feature live, and ends `clean`, `changed` or `blocked`. It edits only the verification skill's own folder. A feature that broke in the app is reported as a bug, never rewritten out of the map. Both commands run only when you type them.
@@ -122,12 +122,12 @@ Shipping verifies each PR first, then walks up from the lowest unmerged PR and s
 
 Before it trusts an older verdict, Shipping compares the patch-id at the verdict SHA with the current head. A rebase moves every PR above it to a new SHA without failing a check, so a verdict covers a patch, not a commit. Then it merges bottom-up, one PR at a time, with `--squash` unless your Land line names another method. It reads each PR back afterward, because a merge command can report success when a merge queue only queued the PR. Under Land `main`, it rebases each branch onto `origin/main`, runs the Check line, and pushes it to `main` one branch at a time, with no force-push. Once a branch lands, Shipping removes its worktree, the verifier's and owners' worktrees, and the branch. A worktree with uncommitted changes stays, and the reply names it.
 
-## Land later with /orbit:ship
+## Land later with /ship
 
-Put "don't ship" or "I'll land it" in a goal, and the task stops at the PR, or at the branch under Land `main`. The reply gives the PR link, or the worktree path and branch, and tells you to run `/orbit:ship`. When you're ready, run it:
+Put "don't ship" or "I'll land it" in a goal, and the task stops at the PR, or at the branch under Land `main`. The reply gives the PR link, or the worktree path and branch, and tells you to run `/ship`. When you're ready, run it:
 
 ```text
-/orbit:ship
+/ship
 ```
 
 It runs the same Shipping playbook, so a fresh verifier still runs first. You can add notes after the command. For the full command list, see [Every command](../usage.md#every-command).

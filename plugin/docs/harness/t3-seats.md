@@ -13,7 +13,7 @@ The session's family is the `driverKind` of the provider whose `providerInstance
 
 | Model cell | What runs | Reply line |
 | --- | --- | --- |
-| Empty, or no row | The skill's session-family seat. | `No seat on another family is configured. /orbit:setup lists providers.` |
+| Empty, or no row | The skill's session-family seat. | `No seat on another family is configured. /setup lists providers.` |
 | `inherit` | The skill's session-family seat. | None. |
 | A list | The first candidate that returns a result. Candidates are tried in list order, at most three. | `<entry> unavailable: <reason>` for each entry that fails a check or whose child fails. |
 | A list whose every candidate fails | No seat. A list that ends with `inherit` runs the session-family seat instead. | `Skipped <skill>'s seat on another family: every listed entry failed.` |

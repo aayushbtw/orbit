@@ -1,6 +1,6 @@
 ### Babysit
 
-**You own the merge frontier. Declare a mode, clear one PR at a time, stop where the human's call begins.** A request to land or ship is Shipping (`/orbit:ship`), which begins where this flow ends.
+**You own the merge frontier. Declare a mode, clear one PR at a time, stop where the human's call begins.** A request to land or ship is Shipping (`/ship`), which begins where this flow ends.
 
 The user's request starts it, and so does Ship by default (`playbooks/opening-a-pr.md`), in `drive`. Under Land `main` there is no PR to watch, so say so and stop. A fix goes through the Delegate gate, in the worktree that holds the PR's branch. Every PR tool below is the host adapter's (rules.md Delegation, **Host tools.**).
 

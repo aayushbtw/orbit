@@ -4,16 +4,16 @@ The first shape a model reaches for is rarely the best one, and once code grows 
 
 ## Write the shape as types first
 
-`/orbit:architect` settles the shape before any code. It sketches two different shapes for the change (types, signatures, module boundaries) and picks the one where each piece of state has one owner, each task has one way to do it, and callers need to know least.
+`/architect` settles the shape before any code. It sketches two different shapes for the change (types, signatures, module boundaries) and picks the one where each piece of state has one owner, each task has one way to do it, and callers need to know least.
 
 ```text
-/orbit:architect a retry policy for the upload client. callers should never see backoff or attempt counts.
+/architect a retry policy for the upload client. callers should never see backoff or attempt counts.
 ```
 
 Architect works in three steps:
 
-1. **Trace.** It traces every system the change touches. Inside a flow, it reuses an earlier `/orbit:how` answer when that answer covers those systems.
-2. **Sketch.** It sketches two different shapes. For a large or contested design, it runs `/orbit:arena` instead of sketching alone.
+1. **Trace.** It traces every system the change touches. Inside a flow, it reuses an earlier `/how` answer when that answer covers those systems.
+2. **Sketch.** It sketches two different shapes. For a large or contested design, it runs `/arena` instead of sketching alone.
 3. **Pick.** It keeps the shape whose callers need to know least. If workarounds repeat once the build starts, it redesigns instead of patching.
 
 <picture>
@@ -23,9 +23,9 @@ Architect works in three steps:
 
 You rarely need to type architect. Orbit's rules send any code that crosses a function boundary through it, and step 2 of the feature flow runs it.
 
-## Hold a bakeoff with `/orbit:arena`
+## Hold a bakeoff with `/arena`
 
-On a non-trivial artifact, one attempt commits you to whatever shape that attempt happened to find. `/orbit:arena` runs several attempts at the same task, picks the strongest as a base, and folds the best ideas from the others into it.
+On a non-trivial artifact, one attempt commits you to whatever shape that attempt happened to find. `/arena` runs several attempts at the same task, picks the strongest as a base, and folds the best ideas from the others into it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/guide-arena-dark.svg">
@@ -33,30 +33,30 @@ On a non-trivial artifact, one attempt commits you to whatever shape that attemp
 </picture>
 
 ```text
-/orbit:arena the file format for per-project overrides. 4 candidates, because it is hard to migrate later.
+/arena the file format for per-project overrides. 4 candidates, because it is hard to migrate later.
 ```
 
 Each phase has one job:
 
 - **Frame.** Every candidate gets the same prompt, so the attempts differ only in how they answer it. Claude also writes a rubric of 3 to 6 gradeable criteria for picking the winner. The candidates see only the task.
-- **Fan out.** By default two `orbit:poteto-agent` runners work in parallel, one on the `judgment` model and one on the `code` model. More runners join when the task covers several design directions. Each writes to its own worktree where possible, else its own scratch directory, so the attempts stay independent.
-- **Cross-judge.** One read-only judge scores every candidate on each criterion and recommends a base. It never runs on Claude's own model, so it takes the first of the `judgment` and `code` models that differs. When both are Claude's model, arena skips the judge and says so. In T3 Code with providers listed in `/orbit:setup`, the judge is a seat on another family instead ([Give the panels a second family in T3 Code](./08-make-it-fit.md#give-the-panels-a-second-family-in-t3-code)).
+- **Fan out.** By default two `poteto-agent` runners work in parallel, one on the `judgment` model and one on the `code` model. More runners join when the task covers several design directions. Each writes to its own worktree where possible, else its own scratch directory, so the attempts stay independent.
+- **Cross-judge.** One read-only judge scores every candidate on each criterion and recommends a base. It never runs on Claude's own model, so it takes the first of the `judgment` and `code` models that differs. When both are Claude's model, arena skips the judge and says so. In T3 Code with providers listed in `/setup`, the judge is a seat on another family instead ([Give the panels a second family in T3 Code](./08-make-it-fit.md#give-the-panels-a-second-family-in-t3-code)).
 - **Pick.** Claude reads every candidate end to end and scores each one against the rubric itself. When a judge ran, Claude compares its pick with the judge's, since a disagreement means one of them is biased or the rubric was unclear. The base is the one a future maintainer can extend with the least risk of breaking its invariants.
 - **Graft.** Claude walks each losing candidate for the one or two things worth porting. Claude folds the grafts in by hand instead of pasting them, so the result still reads as one design. Inside a flow, a fresh poteto-agent does the folding. If the candidates agree on one shape, no graft is needed. If they disagree wildly, the frame was too loose, and arena reframes and runs again.
 - **Verify.** The merged result gets the same proof as any other change.
 
 Arena returns one artifact and a short note that names the base, the judge's verdict or that arena skipped the judge, each graft and its source, and what was rejected.
 
-When the `judgment` and `code` models are the same, as they are under the defaults, both runners run on one model and arena skips the judge, so the panel loses its model diversity. Arena still gives you independent attempts, but they come from one model, and Claude picks the base alone. In T3 Code with providers listed in `/orbit:setup`, the judge runs on another family, so arena keeps it unless every listed provider fails.
+When the `judgment` and `code` models are the same, as they are under the defaults, both runners run on one model and arena skips the judge, so the panel loses its model diversity. Arena still gives you independent attempts, but they come from one model, and Claude picks the base alone. In T3 Code with providers listed in `/setup`, the judge runs on another family, so arena keeps it unless every listed provider fails.
 
 Arena also runs inside architect for a large or contested design, and inside the feature flow when the code admits several valid shapes, such as two ways to handle errors or structure the tests.
 
-## Spread wide work with `/orbit:swarm`
+## Spread wide work with `/swarm`
 
-Arena produces one artifact. `/orbit:swarm` splits a wide job across workers, or races them on the same brief, and returns one report. Orbit's rules send coverage matrices, races, gauntlets and exploration partitions here, and design or code bakeoffs to arena.
+Arena produces one artifact. `/swarm` splits a wide job across workers, or races them on the same brief, and returns one report. Orbit's rules send coverage matrices, races, gauntlets and exploration partitions here, and design or code bakeoffs to arena.
 
 ```text
-/orbit:swarm run the e2e suite at each of the last 6 commits on main. one worker per commit. report which commits fail.
+/swarm run the e2e suite at each of the last 6 commits on main. one worker per commit. report which commits fail.
 ```
 
 Before it spawns anything, swarm states what "done" means and picks a shape:
@@ -67,12 +67,12 @@ Before it spawns anything, swarm states what "done" means and picks a shape:
 
 Each worker runs in its own worktree on the `code` model and reports `PASS`, `ISSUES` or `BLOCKED` with evidence. Claude drops a result that does not record the commits and method its brief names, and respawns that worker once. A second miss is recorded as a gap. A gap never counts as a pass. You get one table in chat, not each worker's raw output.
 
-## Invite a hostile review with `/orbit:interrogate`
+## Invite a hostile review with `/interrogate`
 
-A design that looks sound to the model that wrote it can still hide a flaw that model is blind to. `/orbit:interrogate` sends two adversaries to break the change, one on the `judgment` model and one on the `code` model, each in its own worktree. When those two models are the same, as they are under the defaults, both adversaries run on one model. With providers listed in `/orbit:setup`, a seat on another family replaces the `code` adversary. When every listed provider fails, the `judgment` adversary runs alone.
+A design that looks sound to the model that wrote it can still hide a flaw that model is blind to. `/interrogate` sends two adversaries to break the change, one on the `judgment` model and one on the `code` model, each in its own worktree. When those two models are the same, as they are under the defaults, both adversaries run on one model. With providers listed in `/setup`, a seat on another family replaces the `code` adversary. When every listed provider fails, the `judgment` adversary runs alone.
 
 ```text
-/orbit:interrogate this branch. i think the new cache could serve one user's data to another.
+/interrogate this branch. i think the new cache could serve one user's data to another.
 ```
 
 Before it spawns the adversaries, Claude restates the change's intent in its own words, from your message, the commits and the PR description. If the intent is unclear, it asks you. Each adversary gets the scope, the intent and the project's review sources, and must prove every finding with a run against the real code. A run is a failing test, a repro script, or command output that shows the wrong behavior. A finding about style or naming, or a risk that needs a future change to matter, doesn't count, because no run can show it.
@@ -97,11 +97,11 @@ The feature flow runs interrogate before shipping when a design is contested. Yo
 Some design questions have an answer you can observe. Examples are which layout reads better at phone width, whether streaming beats buffering for a large file, and how long a cold start takes. Orbit's rules say a question like that is not yours to answer. Before Claude asks you "which approach?", it checks whether running something would settle it. If so, it builds a prototype and lets the result decide. Any other fork goes to the advisor, and Claude acts on its pick. It asks you only before an irreversible write, at a gate you named, when the pick drops or changes what you asked for, or for a skill's own questions.
 
 ```text
-/orbit:start prototype the settings page as a sidebar and as tabs. screenshot both at phone width.
+/start prototype the settings page as a sidebar and as tabs. screenshot both at phone width.
 ```
 
 ```text
-/orbit:start sketch it to decide whether streaming the export beats building it in memory for a 50 MB file.
+/start sketch it to decide whether streaming the export beats building it in memory for a 50 MB file.
 ```
 
 The prototype flow trades polish for speed:
@@ -113,7 +113,7 @@ The prototype flow trades polish for speed:
 5. It observes the result. That means screenshots of each variant for a visual decision, or logged output and timings for a behavioral one.
 6. It presents the variants, the evidence, the tradeoffs and a recommendation.
 
-The prototype is throwaway. It never runs Opening a PR and never ships. The chosen direction goes to the feature flow or to `/orbit:architect` for the real build.
+The prototype is throwaway. It never runs Opening a PR and never ships. The chosen direction goes to the feature flow or to `/architect` for the real build.
 
 ## Let the defaults do most of it
 
