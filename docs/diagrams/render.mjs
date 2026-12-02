@@ -130,7 +130,7 @@ function docs(theme) {
   const start = box('you', 0, '/start', 'you name the goal');
   const pick = box('claude', 1, 'Pick the flow', 'bug, feature, perf…');
   const answer = box('you', 1, 'Answer', 'a question stops', { kind: 'done', optional: true });
-  const wt = box('claude', 2, 'Worktree', 'off origin/main');
+  const wt = box('claude', 2, 'Worktree', 'off origin/<trunk>');
   const guidance = box('claude', 3, 'Read project guidance', 'rules for the paths in scope');
   k.frame(205, rowY(4) - 10, 730, 2 * 108 + 100, 'repeats for each unit');
   const write = box('agent', 4, 'Write a unit', 'poteto-agent');
