@@ -78,7 +78,7 @@ function readme(theme) {
 
   const laneY = { you: 38, claude: 163, agent: 298 };
   const box = (lane, x, w, t, s, extra = {}) => { const b = B({ x, y: laneY[lane], w, h: 84, t, s, kind: lane, ...extra }); k.box(b); return b; };
-  const start = box('you', 110, 170, '/orbit:start', 'you name a goal');
+  const start = box('you', 110, 170, '/start', 'you name a goal');
   const plan = box('claude', 230, 190, 'Plan it', 'flow and worktree');
   const write = box('claude', 460, 180, 'Write a unit', 'one small piece');
   const review = box('agent', 570, 180, 'Review it', 'read and run it');
@@ -127,7 +127,7 @@ function docs(theme) {
     k.arrow([[sx, a.cy], [b.cx - dir * 40, a.cy + 6], [b.cx, a.cy + 40], [b.cx, b.y - 6]], dashed);
   };
 
-  const start = box('you', 0, '/orbit:start', 'you name the goal');
+  const start = box('you', 0, '/start', 'you name the goal');
   const pick = box('claude', 1, 'Pick the flow', 'bug, feature, perf…');
   const answer = box('you', 1, 'Answer', 'a question stops', { kind: 'done', optional: true });
   const wt = box('claude', 2, 'Worktree', 'off origin/main');
@@ -140,7 +140,7 @@ function docs(theme) {
   const deslop = box('claude', 8, 'Deslop', 'cut AI slop');
   const sicko = box('agent', 8, 'Strip comments', 'comment-sicko');
   const pr = box('agent', 9, 'PR or branch', 'gitops');
-  const stop = box('you', 9, 'Run', '/orbit:ship', { kind: 'done', optional: true });
+  const stop = box('you', 9, 'Run', '/ship', { kind: 'done', optional: true });
   const baby = box('claude', 10, 'Babysit', 'Land pr: to merge-ready', { optional: true });
   const verify = box('agent', 11, 'Verify', 'fresh verifier');
   const fail = box('claude', 11, 'Nothing lands', 'FAIL, with a repro', { kind: 'fail' });
@@ -224,7 +224,7 @@ function guideShip(theme) {
   k.link(verifier, waits);
   k.line(545, 15, 545, 305);
   k.text(545, 335, "don't ship stops here", 17, k.c.muted);
-  k.text(545, 358, '/orbit:ship resumes', 17, k.c.muted);
+  k.text(545, 358, '/ship resumes', 17, k.c.muted);
   k.text(565, 76, 'Babysit', 17, k.c.muted, 'start');
   return k;
 }
@@ -285,7 +285,7 @@ function guideArchitect(theme) {
   k.link(sketch, pick);
   k.link(pick, build);
   k.arrow([[trace.cx + 40, trace.y - 6], [trace.r + 30, 58], [build.x - 30, 58], [build.cx - 40, build.y - 6]], true);
-  k.text(W / 2, 40, 'large or contested: /orbit:arena instead', 17, k.c.muted);
+  k.text(W / 2, 40, 'large or contested: /arena instead', 17, k.c.muted);
   k.arrow([[build.cx, build.bot + 6], [build.cx - 60, 262], [sketch.cx + 60, 262], [sketch.cx, sketch.bot + 6]], true);
   k.text((sketch.cx + build.cx) / 2, 298, 'workarounds repeat: redesign', 17, k.c.muted);
   return k;
@@ -324,13 +324,13 @@ function t3Lead(theme) {
   const W = 1000, H = 672;
   const k = canvas(theme, W, H);
   const box = (b) => { const r = B({ h: 84, kind: 'claude', ...b }); k.box(r); return r; };
-  const start = box({ x: 400, y: 20, w: 200, t: '/orbit:start', s: 'you name the goal', kind: 'you' });
-  const lead = box({ x: 330, y: 150, w: 340, t: 'Claude lead', s: 'SessionStart hook printed the rules' });
+  const start = box({ x: 400, y: 20, w: 200, t: '/start', s: 'you name the goal', kind: 'you' });
+  const lead = box({ x: 330, y: 150, w: 340, t: 'Lead', s: 'loaded the rules skill first' });
   const play = box({ x: 380, y: 280, w: 240, t: 'Playbook', s: 'runs the flow' });
   k.frame(15, 410, 970, 160, 'what the lead spawns');
   const spawns = [
-    box({ x: 25, y: 460, w: 300, t: 'orbit agent', s: 'native subagent, nested', kind: 'agent' }),
-    box({ x: 350, y: 460, w: 300, t: 'Code child', s: 'Claude, like the lead', kind: 'agent' }),
+    box({ x: 25, y: 460, w: 300, t: 'orbit agent', s: 'child briefed with its agent file', ss: 15, kind: 'agent' }),
+    box({ x: 350, y: 460, w: 300, t: 'Code child', s: "on the lead's provider", kind: 'agent' }),
     box({ x: 675, y: 460, w: 300, t: 'Panel seat', s: 'a provider you listed, delegate_task', ss: 15, kind: 'agent' }),
   ];
   k.arrow([[start.cx, start.bot + 6], [lead.cx, lead.y - 6]]);
@@ -338,7 +338,7 @@ function t3Lead(theme) {
   const ends = [spawns[0].cx + 40, spawns[1].cx, spawns[2].cx - 40];
   ends.forEach((x, i) => k.arrow([[play.cx + (i - 1) * 60, play.bot + 6], [x, spawns[i].y - 8]]));
   k.text(W - 20, H - 50, 'a child that needs its own checkout, or runs while the lead works, goes through delegate_task', 17, k.c.muted, 'end');
-  k.text(W - 20, H - 24, 'a panel seat runs only on providers you listed in /orbit:setup', 17, k.c.muted, 'end');
+  k.text(W - 20, H - 24, 'a panel seat runs only on providers you listed in /setup', 17, k.c.muted, 'end');
   return k;
 }
 

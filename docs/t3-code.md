@@ -6,7 +6,7 @@ Since 0.79.0, orbit runs in T3 Code only. Every PR, CI, issue, worktree, wait, s
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/t3-lead-dark.svg">
-  <img alt="You run /orbit:start. The Claude lead already has Non-negotiables in its context, because the SessionStart hook printed the rules, and it runs the playbook. The lead spawns three kinds of child. An orbit agent runs as a native subagent, nested in the same thread. A code child runs on Claude, like the lead. A panel seat runs through delegate_task, only on providers you listed in /orbit:setup. A child that needs its own checkout, or runs while the lead works, goes through delegate_task." src="diagrams/t3-lead-light.svg">
+  <img alt="You run /start. The lead loaded the rules skill before its first reply, and it runs the playbook. The lead spawns three kinds of child. An orbit agent runs as a child of the lead's own subagent tool, and its brief names its agent file. A code child runs on the lead's provider. A panel seat runs through delegate_task, only on providers you listed in /setup. A child that needs its own checkout, or runs while the lead works, goes through delegate_task." src="diagrams/t3-lead-light.svg">
 </picture>
 
 ## How orbit loads
