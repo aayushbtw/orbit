@@ -16,8 +16,8 @@ const writeJsonl = (path, entries) => {
 test('lead is the newest session whose first user entry is after the lane start, though an earlier lane wrote to its file since', () => {
   const home = join(root, 'claude');
   const dir = claude.where(worktree, { home });
-  const message = '/orbit:start Report the branch.';
-  const opening = '<command-message>orbit:start</command-message>\n<command-name>/orbit:start</command-name>\n<command-args>Report the branch.</command-args>';
+  const message = '/start Report the branch.';
+  const opening = '<command-message>start</command-message>\n<command-name>/start</command-name>\n<command-args>Report the branch.</command-args>';
   const since = Date.parse('2026-11-20T10:00:00Z');
   const appended = new Date('2026-11-20T11:00:00Z');
   const session = (file, timestamp) => {
@@ -86,7 +86,7 @@ test('readT3Activity pages from afterPosition -1, stitches truncated text and ma
     lead: [
       item(0, 'agent_message', 'thinking'),
       item(1, 'command_execution', '$ /bin/zsh -lc "pwd"\n/w'),
-      toolItem(2, 'Skill', { skill: 'orbit:start' }),
+      toolItem(2, 'Skill', { skill: 'start' }),
       item(3, 'dynamic_tool', delegate.slice(0, 20), { textTruncated: true, nextTextOffset: 20 }),
       toolItem(4, 'ask_question', { question: 'which?' }, { status: 'inProgress' }),
     ],

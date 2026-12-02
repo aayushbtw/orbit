@@ -68,7 +68,7 @@ test('#129 no subagents never lets the lead verify its own change', () => {
 
 test('Task End keeps shortfall reporting and drops the fixed reply contract', () => {
   const taskEnd = docs.rules.match(/^# Task End\n([\s\S]*?)(?=^# )/m)[1];
-  for (const f of ['**Report what did not go to plan.**', 'When nothing was skipped, failed or left behind, leave this out.', 'Never fold landing a held change into an `/orbit:start` follow-up.', '/orbit:session-pickup']) {
+  for (const f of ['**Report what did not go to plan.**', 'When nothing was skipped, failed or left behind, leave this out.', 'Never fold landing a held change into a `/start` follow-up.', '/session-pickup']) {
     assert.ok(taskEnd.includes(f), `Task End says ${JSON.stringify(f)}`);
   }
   for (const f of ['**Final reply.**', 'Heads-up:', 'End with one `Next:` line.']) {

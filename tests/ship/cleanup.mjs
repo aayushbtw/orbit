@@ -8,7 +8,7 @@ import { PLUGIN_DIR, createLeads, orbitRev, readJsonl } from '../routing/lead.mj
 import { grade } from './grade.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const PROMPT = '/orbit:start fix the typo "teh" in README.md';
+const PROMPT = '/start fix the typo "teh" in README.md';
 const PROJECT = {
   name: 'greet',
   message: 'Initial greet library',

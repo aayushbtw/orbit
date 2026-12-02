@@ -35,7 +35,11 @@ function pathBases(file, ref) {
   return { path: ref, bases };
 }
 
-const refs = { command: 0, name: 0, path: 0 };
+const NOT_SKILLS = new Set(['loop', 'tmp']);
+const SLASH_COMMAND = /(?<![\w./~:\\>}*-])\/([a-z][a-z0-9-]*)(?![\w/-]|\.\w|:)/g;
+const AGENT = /`([a-z][a-z0-9-]*)`(?= (?:sub)?agents?\b)|`([a-z][a-z0-9-]*-agent)`|subagent_type: "([a-z][a-z0-9-]*)"/g;
+
+const refs = { command: 0, agent: 0, path: 0 };
 let broken = 0;
 const fail = (file, i, ref, kind) => {
   broken++;
@@ -45,11 +49,17 @@ const fail = (file, i, ref, kind) => {
 for (const file of files) {
   let fence = null;
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-    for (const [ref, slash, name] of line.matchAll(/(?<![\w./-])(\/?)orbit:([a-z][a-z0-9-]*)/g)) {
-      if (name.length < 2 || name.endsWith('-')) continue;
-      const kind = slash ? 'command' : 'name';
-      refs[kind]++;
-      if (!skills.has(name) && (slash || !agents.has(name))) fail(file, i, ref, kind);
+    for (const [ref] of line.matchAll(/(?<![\w./-])\/?orbit:[a-z][a-z0-9-]*/g)) fail(file, i, ref, 'orbit: prefix');
+    for (const [ref, name] of line.matchAll(SLASH_COMMAND)) {
+      if (name.length < 2 || name.endsWith('-') || NOT_SKILLS.has(name)) continue;
+      refs.command++;
+      if (!skills.has(name)) fail(file, i, ref, 'command');
+    }
+    for (const [, ...names] of line.matchAll(AGENT)) {
+      const name = names.find(Boolean);
+      if (name === 'general-purpose') continue;
+      refs.agent++;
+      if (!agents.has(name)) fail(file, i, name, 'agent');
     }
     const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
     if (marker && (!fence || (marker[0] === fence[0] && marker.length >= fence.length))) {
@@ -75,5 +85,5 @@ for (const file of files) {
   });
 }
 
-console.log(`${refs.command + refs.name + refs.path} references checked, ${broken} broken`);
+console.log(`${refs.command + refs.agent + refs.path} references checked, ${broken} broken`);
 process.exit(broken ? 1 : 0);

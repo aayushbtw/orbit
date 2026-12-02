@@ -158,7 +158,7 @@ test('#134 pause-safely, session-pickup and rules-shared key checkpoints to T3 t
   has('pause', '`~/.config/orbit/checkpoints/<project-slug>/resume-<slug>.md`, never the repo', 'Take that path from `projectWorkspaceRoot` in `t3_worktree_status`', '`threadId`, `providerInstanceId` and `model`', '`projectWorkspaceRoot`, `worktreePath` and `branch`', '`headSha`: `git rev-parse HEAD` after step 3\'s commit.', '`watchedPrs`: each PR URL this thread watched, and whether step 1 unwatched it.', 'Leave `resumedAt` out. Session pickup sets it.');
   has('pickup', 'Gather candidate `resume-*.md` notes from `~/.config/orbit/checkpoints/<project-slug>/`', 'Also gather legacy notes from your auto memory directory and from `~/.claude/projects/<path>/memory/`', 'A note is stale when it has `resumedAt` set, or when its `branch` exists neither locally', 'Tier 2 is a note whose `threadId` equals the current thread\'s, as after a provider switch in the same thread.', 'Tier 3 is a note whose `worktreePath` or `branch` equals the current binding', 'A tier with two or more is a tie. Do not guess and restore no PR watch.', 'per **T3 activity** in `../../docs/harness/t3-code.md`', 'Report it when `headSha` no longer matches the branch tip.', 'Never restore another paused task\'s watches.', 'When it equals the current thread, as after a provider switch, that watch is yours, so the PR goes to babysit.');
   lacks('pickup', 'the transcript row of the Any lead table');
-  has('rulesShared', 'Resume notes go in `~/.config/orbit/checkpoints/`, as `/orbit:pause-safely` says.');
+  has('rulesShared', 'Resume notes go in `~/.config/orbit/checkpoints/`, as `/pause-safely` says.');
 });
 
 const projectSlug = (path) => realpathSync(path).replace(/[/.]/g, '-');
