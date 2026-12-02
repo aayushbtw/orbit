@@ -29,7 +29,7 @@ On a non-trivial artifact, one attempt commits you to whatever shape that attemp
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/guide-arena-dark.svg">
-  <img alt="Arena's six phases in order. Frame writes one shared prompt and a rubric. Fan out sends that prompt to two or more parallel candidates, each in its own worktree, with a third only when needed. Claude scores every candidate, and a read-only judge on a different model scores them too when one is available. Claude picks a base, grafts one or two parts from each losing candidate into it, and verifies the result." src="../diagrams/guide-arena-light.svg">
+  <img alt="Arena's six phases in order. Frame writes one shared prompt and a rubric. Fan out sends that prompt to two or more parallel candidates, each in its own worktree, with a third only when needed. The lead scores every candidate, and a read-only judge on a different model scores them too when one is available. The lead picks a base, grafts one or two parts from each losing candidate into it, and verifies the result." src="../diagrams/guide-arena-light.svg">
 </picture>
 
 ```text
