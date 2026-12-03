@@ -311,7 +311,8 @@ function resolveRowAssignment(
     const policy: OnAllFailedPolicy = effectiveTarget === 'other-family, inherit'
       ? 'inherit'
       : (row.onAllFailed ?? (taskName === 'verifier' ? 'ask' : 'inherit'));
-    const fallbackToInherit = policy === 'inherit';
+    // No roster means the native verifier runs (plugin/docs/harness/t3-seats.md).
+    const fallbackToInherit = rosterEntries.length === 0 || policy === 'inherit';
     const mode = roster.candidates.length > 0
       ? 'delegate'
       : fallbackToInherit ? 'inherit' : policy === 'hold' ? 'hold' : taskName === 'verifier' ? 'ask' : 'skip';

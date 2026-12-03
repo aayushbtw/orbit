@@ -115,6 +115,7 @@ const defaultAcpRunner: AcpRunner = (nodeBin, args, env) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 16 * 1024 * 1024,
+    timeout: 10_000,
   });
 
 /** Fetch live T3 orchestrator_capabilities via T3's ACP bridge in the current terminal. */

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup orbit
 
-Setup checks orbit's prerequisites, so a missing tool shows up here and not mid-flow. It changes none of your files or settings without a yes. When `orbit` is on PATH, the `orbit` CLI does every write: `orbit setup` installs the bundle at `~/.config/orbit/current` and registers it with T3's providers, `orbit hosts sync` repairs those registrations, `orbit models set` writes Models rows to `~/.config/orbit/config.json`, and `orbit init` writes a project's Workflow block. Without `orbit` on PATH, step 4 edits `~/.config/orbit/config.json` directly after a yes. Setup collects each change it could make as an offer and asks about all of them in one question at the end. A headless run stops at its first question, so it still prints every finding.
+Setup checks orbit's prerequisites, so a missing tool shows up here and not mid-flow. It changes none of your files or settings without a yes. When `orbit` is on PATH, the `orbit` CLI does every write: `orbit setup` installs the bundle at `~/.config/orbit/current` and registers it with T3's providers, `orbit hosts sync` repairs those registrations, `orbit models set` writes Models rows to `~/.config/orbit/config.json`, and `orbit init` writes a project's Workflow block. Without `orbit` on PATH, step 4 shows the edit to `~/.config/orbit/config.json` and step 6 applies it after a yes. Setup collects each change it could make as an offer and asks about all of them in one question at the end. A headless run stops at its first question, so it still prints every finding.
 
 | Step | May change, after a yes in step 6 |
 | --- | --- |

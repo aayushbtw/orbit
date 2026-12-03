@@ -7,7 +7,7 @@ Before 1.0.0, a change to a rule or a flow that changes what orbit does for you 
 ## 0.87.1
 
 - Update `plugin/skills/setup/SKILL.md` to document `doctor.sh`'s `git ls-remote` fallback when neither the Workflow block nor `origin/HEAD` names trunk. Scope the CLI-only write rule to environments where `orbit` is on `PATH`, and check `userTarget` in `orbit models list --json` so setup writes a `verifier` row when no user-wide override exists.
-- Fix `cli/src/resolve.ts` so a trailing `inherit` on `other-family` or an `AGENTS.md` `other-family: inherit` override does not leak `fallbackToInherit` into `verifier` resolution.
+- Fix `cli/src/resolve.ts` so a trailing `inherit` on a non-empty `other-family` roster does not leak `fallbackToInherit` into `verifier` resolution, while an empty, missing, or bare `inherit` `other-family` row still runs the native verifier per `t3-seats.md`.
 - Strip per-thread session fields (`inheritedProviderInstanceId`, `inheritedModel`, `runtimeMode`, `parentThreadId`, `interactionMode`, and `inheritedOptions`) from `~/.config/orbit/capabilities.json` so stale session state does not leak into `orbit models resolve`. Fetch live thread session fields through T3 ACP when `--lead` is omitted and `T3_ACP_MCP_NODE` is set, and document `--lead` and `--runtime-mode` in `plugin/docs/harness/t3-code.md`.
 
 ## 0.87.0

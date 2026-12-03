@@ -210,9 +210,32 @@ test('trailing inherit on other-family does not leak into verifier resolution', 
   json('models', 'set', 'verifier', 'other-family', '--on-all-failed', 'ask');
   writeFileSync(join(workspace, 'AGENTS.md'), modelsTable('| `other-family` | | inherit | |\n'));
   expect(json('models', 'resolve', 'verifier', ...lead)).toMatchObject({
-    mode: 'ask',
-    fallbackToInherit: false,
+    mode: 'inherit',
+    fallbackToInherit: true,
+    target: null,
   });
+
+  writeFileSync(join(workspace, 'AGENTS.md'), '');
+  json('models', 'unset', 'other-family');
+  expect(json('models', 'resolve', 'verifier', ...lead)).toMatchObject({
+    mode: 'inherit',
+    fallbackToInherit: true,
+    target: null,
+  });
+});
+
+test('--runtime-mode marks roster providers that lack the mode unavailable', () => {
+  json('models', 'set', 'other-family', 'grok');
+  json('models', 'set', 'verifier', 'other-family');
+  const resolved = json(
+    'models', 'resolve', 'verifier',
+    '--lead', 'claudeAgent/claude-opus-5-5',
+    '--runtime-mode', 'auto-accept-edits',
+  );
+  expect(resolved).toMatchObject({ mode: 'ask', target: null, candidates: [] });
+  expect(resolved.unavailable).toEqual([
+    { entry: 'grok', reason: 'runtime mode auto-accept-edits not offered' },
+  ]);
 });
 
 test('cached capabilities.json never leaks stale session identity into models resolve', () => {
