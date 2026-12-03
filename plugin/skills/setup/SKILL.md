@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup orbit
 
-Setup checks orbit's prerequisites, so a missing tool shows up here and not mid-flow. It changes none of your files or settings without a yes. The `orbit` CLI does every write: `orbit setup` installs the bundle at `~/.config/orbit/current` and registers it with T3's providers, `orbit hosts sync` repairs those registrations, `orbit models set` writes Models rows to `~/.config/orbit/config.json`, and `orbit init` writes a project's Workflow block. Setup collects each change it could make as an offer and asks about all of them in one question at the end. A headless run stops at its first question, so it still prints every finding.
+Setup checks orbit's prerequisites, so a missing tool shows up here and not mid-flow. It changes none of your files or settings without a yes. When `orbit` is on PATH, the `orbit` CLI does every write: `orbit setup` installs the bundle at `~/.config/orbit/current` and registers it with T3's providers, `orbit hosts sync` repairs those registrations, `orbit models set` writes Models rows to `~/.config/orbit/config.json`, and `orbit init` writes a project's Workflow block. Without `orbit` on PATH, step 4 shows the edit to `~/.config/orbit/config.json` and step 6 applies it after a yes. Setup collects each change it could make as an offer and asks about all of them in one question at the end. A headless run stops at its first question, so it still prints every finding.
 
 | Step | May change, after a yes in step 6 |
 | --- | --- |
@@ -21,13 +21,13 @@ Setup checks orbit's prerequisites, so a missing tool shows up here and not mid-
 
 ### 1. Doctor
 
-Run `scripts/doctor.sh`, from this skill's directory, as one Bash call from the project folder. The script writes no files, needs no network and always exits 0. With `ok orbit` in its output, also run `orbit doctor --json`, which writes nothing without `--fix`.
+Run `scripts/doctor.sh`, from this skill's directory, as one Bash call from the project folder. The script writes no files and always exits 0. It queries the remote with `git ls-remote` only when neither the Workflow block nor `origin/HEAD` names trunk. With `ok orbit` in its output, also run `orbit doctor --json`, which writes nothing without `--fix`.
 
 Relay the findings to the user nearly verbatim. Each missing tool comes with its install command. Keep going whatever is missing. The later steps use these findings:
 
 - `orbit missing`, and from `orbit doctor --json` the fields `installed`, `activeVersion`, `version`, `hosts` and `issues`, for step 2.
 - `ok git repo`, `not in a git repo`, `workflow block:` and `vpr:` lines, for step 3.
-- `ok trunk origin/<branch>`, `origin/<branch> missing` or `trunk unknown`, for step 6. The doctor resolves trunk without the network, from a `Trunk:` line in the Workflow block, else `origin/HEAD`, else an existing `origin/main`, so a repo whose default branch is `trunk` passes once `origin/HEAD` is set.
+- `ok trunk origin/<branch>`, `origin/<branch> missing` or `trunk unknown`, for step 6. The doctor resolves trunk from a `Trunk:` line in the Workflow block, else `origin/HEAD`, else `git ls-remote --symref origin HEAD`, else an existing `origin/main`. It uses the network only when neither the Workflow block nor `origin/HEAD` is set.
 - `models` and `catalogSynced` from `orbit doctor --json`, for step 4.
 
 ### 2. Install and hosts
@@ -59,7 +59,7 @@ Read `../../docs/harness/t3-code.md`, sections Probe and Models, and `../../docs
 
 **4a. Detect providers.** Call `orchestrator_capabilities`. The session's family is the `driverKind` of the provider whose `providerInstanceId` equals `inheritedProviderInstanceId`. A provider whose `constraints` hold "Provider instance is disabled." is disabled. Never write a provider or model you have not seen in a result. When `catalogSynced` was false, the step 6 apply also runs `orbit models sync`.
 
-**4b. Load current state.** Run `orbit models list --json`, or read the active profile of `~/.config/orbit/config.json` without `orbit`. Its `other-family` and `verifier` rows are the current state, and every other row stays as it is. The `other-family` row is the current answer to the first question in 4c, and a trailing `inherit` there stays unless the user's new answer drops it. A `verifier` Model of `other-family, inherit` is the user's earlier yes to a native verifier. A Model of `other-family` is not an earlier no, because setup before 0.60.0 wrote that row without asking the second question. Name it as `current: no native fallback`, treat the question as unanswered, and keep the recommendation.
+**4b. Load current state.** Run `orbit models list --json` and read `userTarget` on the `other-family` and `verifier` rows. An empty `userTarget` means there is no user-wide override, even though `orbit models list` always emits a default `verifier` row. Without `orbit`, read the active profile of `~/.config/orbit/config.json` for `panels.other-family` and `tasks.verifier`. Every other row stays as it is. The `other-family` value is the current answer to the first question in 4c, and a trailing `inherit` there stays unless the user's new answer drops it. A `verifier` override of `other-family, inherit` is the user's earlier yes to a native verifier. An override of `other-family` is not an earlier no, because setup before 0.60.0 wrote that row without asking the second question. Name it as `current: no native fallback`, treat the question as unanswered, and keep the recommendation.
 
 **4c. Show the providers and ask.** Show every provider in `providers`, in listed order, with its `providerInstanceId` and `driverKind`:
 
@@ -85,7 +85,7 @@ orbit models set other-family "<entry>, <entry>"
 orbit models set verifier "other-family"
 ```
 
-After a yes to the second question, the `verifier` command sets `"other-family, inherit"`. When 4b found no `verifier` row, write one only when the list is not empty. When 4b found a `verifier` row whose Model is `other-family` or `other-family, inherit`, set its Model from the second answer. Keep any other `verifier` row as it is. Without `orbit` on PATH, show the edit to the active profile of `~/.config/orbit/config.json` instead: `panels.other-family` holds the entries as a list, and `tasks.verifier.target` holds the `verifier` Model. When the rows already match, say the store is current and make no offer.
+After a yes to the second question, the `verifier` command sets `"other-family, inherit"`. When 4b found no user-wide `verifier` override, meaning an empty `userTarget` in `orbit models list --json` or no `tasks.verifier` entry in `~/.config/orbit/config.json`, write one only when the list is not empty. When 4b found a user-wide `verifier` override of `other-family` or `other-family, inherit`, set its Model from the second answer. Keep any other user-wide `verifier` override as it is. Without `orbit` on PATH, show the edit to the active profile of `~/.config/orbit/config.json` instead: `panels.other-family` holds the entries as a list, and `tasks.verifier.target` holds the `verifier` Model. When the rows already match, say the store is current and make no offer.
 
 ### 5. One question
 

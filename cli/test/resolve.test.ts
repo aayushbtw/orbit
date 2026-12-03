@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -123,7 +123,7 @@ test('resolves provider-native effort options for Claude, Codex ultra, and Antig
     },
   });
 
-  expect(json('models', 'resolve', 'writing')).toMatchObject({
+  expect(json('models', 'resolve', 'writing', '--lead', 'antigravity/gemini-pro-orchestrator-neon')).toMatchObject({
     mode: 'same-provider',
     target: {
       providerInstanceId: 'antigravity',
@@ -143,13 +143,14 @@ test('resolves provider-native effort options for Claude, Codex ultra, and Antig
 });
 
 test('resolves other-family roster with family checks, disabled skips, cap of 3, and verify policy', () => {
+  const lead = ['--lead', 'antigravity/gemini-pro-orchestrator-neon'];
   // CLI rejects duplicate providers on `models set other-family`, so verify family check via AGENTS.md too.
   writeFileSync(
     join(workspace, 'AGENTS.md'),
     `## Workflow\n\n### Models\n\n| Task | Use for | Model | Effort |\n| --- | --- | --- | --- |\n| \`other-family\` | | cursor, antigravity/gemini-4-neon, codex/gemini-custom, codex, grok, claudeAgent | |\n| \`verify\` | | other-family | |\n`,
   );
 
-  const resolved = json('models', 'resolve', 'verify');
+  const resolved = json('models', 'resolve', 'verify', ...lead);
   expect(resolved.mode).toBe('delegate');
   expect(resolved.onAllFailed).toBe('ask');
   expect(resolved.target).toMatchObject({ providerInstanceId: 'grok', model: 'grok-4.7' });
@@ -167,20 +168,96 @@ test('resolves other-family roster with family checks, disabled skips, cap of 3,
   writeFileSync(join(workspace, 'AGENTS.md'), '');
   json('models', 'set', 'other-family', 'cursor, antigravity/gemini-4-neon, codex, grok, claudeAgent');
   json('models', 'set', 'verify', 'other-family');
-  const cleanRoster = json('models', 'resolve', 'verify');
+  const cleanRoster = json('models', 'resolve', 'verify', ...lead);
   expect(cleanRoster.candidates.map((c: Item) => c.providerInstanceId)).toEqual(['codex', 'grok', 'claudeAgent']);
 
   // Verify holds/asks if every listed provider is disabled
   json('models', 'set', 'other-family', 'cursor');
-  const blocked = json('models', 'resolve', 'verify');
+  const blocked = json('models', 'resolve', 'verify', ...lead);
   expect(blocked.mode).toBe('ask');
   expect(blocked.target).toBeNull();
 
   // Verify falls back to inherit only when explicitly configured
   json('models', 'set', 'verify', 'other-family, inherit');
-  const fallback = json('models', 'resolve', 'verify');
+  const fallback = json('models', 'resolve', 'verify', ...lead);
   expect(fallback.mode).toBe('inherit');
   expect(fallback.fallbackToInherit).toBe(true);
+});
+
+test('trailing inherit on other-family does not leak into verifier resolution', () => {
+  const lead = ['--lead', 'claudeAgent/claude-opus-5-5'];
+  json('models', 'set', 'other-family', 'cursor, inherit');
+  json('models', 'set', 'verifier', 'other-family');
+
+  expect(json('models', 'resolve', 'verifier', ...lead)).toMatchObject({
+    mode: 'ask',
+    fallbackToInherit: false,
+    onAllFailed: 'ask',
+    target: null,
+  });
+  expect(json('models', 'resolve', 'other-family', ...lead)).toMatchObject({
+    mode: 'inherit',
+    fallbackToInherit: true,
+  });
+
+  json('models', 'set', 'verifier', 'other-family', '--on-all-failed', 'hold');
+  expect(json('models', 'resolve', 'verifier', ...lead)).toMatchObject({
+    mode: 'hold',
+    fallbackToInherit: false,
+    onAllFailed: 'hold',
+  });
+
+  json('models', 'set', 'verifier', 'other-family', '--on-all-failed', 'ask');
+  writeFileSync(join(workspace, 'AGENTS.md'), modelsTable('| `other-family` | | inherit | |\n'));
+  expect(json('models', 'resolve', 'verifier', ...lead)).toMatchObject({
+    mode: 'inherit',
+    fallbackToInherit: true,
+    target: null,
+  });
+
+  writeFileSync(join(workspace, 'AGENTS.md'), '');
+  json('models', 'unset', 'other-family');
+  expect(json('models', 'resolve', 'verifier', ...lead)).toMatchObject({
+    mode: 'inherit',
+    fallbackToInherit: true,
+    target: null,
+  });
+});
+
+test('--runtime-mode marks roster providers that lack the mode unavailable', () => {
+  json('models', 'set', 'other-family', 'grok');
+  json('models', 'set', 'verifier', 'other-family');
+  const resolved = json(
+    'models', 'resolve', 'verifier',
+    '--lead', 'claudeAgent/claude-opus-5-5',
+    '--runtime-mode', 'auto-accept-edits',
+  );
+  expect(resolved).toMatchObject({ mode: 'ask', target: null, candidates: [] });
+  expect(resolved.unavailable).toEqual([
+    { entry: 'grok', reason: 'runtime mode auto-accept-edits not offered' },
+  ]);
+});
+
+test('cached capabilities.json never leaks stale session identity into models resolve', () => {
+  json('models', 'set', 'code', 'claudeAgent/claude-opus-5-5');
+  const resolved = json('models', 'resolve', 'code');
+  expect(resolved.session.providerInstanceId).toBeUndefined();
+  expect(resolved.session.modelId).toBeUndefined();
+  expect(resolved.session.familyWord).toBeNull();
+
+  const capFile = join(home, 'capabilities-input.json');
+  writeFileSync(capFile, JSON.stringify({
+    ...sampleCatalog,
+    inheritedProviderInstanceId: 'antigravity',
+    inheritedModel: 'gemini-4-neon',
+    parentThreadId: 'thread-1',
+    runtimeMode: 'full-access',
+    interactionMode: 'default',
+    inheritedOptions: [{ id: 'thought_level', value: 'medium' }],
+  }));
+  json('models', 'sync', '--from', capFile);
+  const cached = JSON.parse(readFileSync(join(home, '.config/orbit/capabilities.json'), 'utf8'));
+  expect(Object.keys(cached).sort()).toEqual(['providers', 'source', 'syncedAt']);
 });
 
 test('supports work-type escalation after N failed tries and panel resolution', () => {
