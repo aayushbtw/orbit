@@ -928,6 +928,10 @@ modelCommand.command('resolve <task>')
     if (!Number.isInteger(options.tries) || options.tries < 0) {
       throw new Error('--tries must be a non-negative integer.');
     }
+    let liveCatalog: CapabilitiesSnapshot | undefined;
+    if (!options.lead && process.env.T3_ACP_MCP_NODE) {
+      try { liveCatalog = syncCapabilitiesFromT3(process.env); } catch {}
+    }
     const resolved = resolveTask({
       task,
       workType: options.workType,
@@ -936,6 +940,7 @@ modelCommand.command('resolve <task>')
       runtimeMode: options.runtimeMode,
       home,
       projectDir: projectRoot(),
+      catalog: liveCatalog,
     });
     output(resolved, Boolean(options.json || cmd.optsWithGlobals().json), () => {
       if (resolved.mode === 'panel') {

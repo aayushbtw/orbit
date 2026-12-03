@@ -88,18 +88,22 @@ export function parseCapabilitiesPayload(raw: unknown, source: string): Capabili
   };
 }
 
-/** Read cached capabilities from ~/.config/orbit/capabilities.json if present. */
+function machineCatalog({ syncedAt, source, providers }: CapabilitiesSnapshot): CapabilitiesSnapshot {
+  return { syncedAt, source, providers };
+}
+
+/** Read the machine-wide catalog from ~/.config/orbit/capabilities.json if present, dropping thread-scoped fields. */
 export function readCapabilities(home: string): CapabilitiesSnapshot | undefined {
   const { capabilitiesPath } = orbitPaths(home);
   const raw = readOptional(capabilitiesPath);
   if (raw === undefined) return undefined;
-  return parseCapabilitiesPayload(raw, 'cache');
+  return machineCatalog(parseCapabilitiesPayload(raw, 'cache'));
 }
 
-/** Persist capabilities snapshot atomically to ~/.config/orbit/capabilities.json. */
+/** Persist the machine-wide catalog atomically to ~/.config/orbit/capabilities.json; thread-scoped fields are never written. */
 export function writeCapabilities(home: string, snapshot: CapabilitiesSnapshot): string {
   const { capabilitiesPath } = orbitPaths(home);
-  writeFileAtomic(capabilitiesPath, `${JSON.stringify(snapshot, null, 2)}\n`, 0o600);
+  writeFileAtomic(capabilitiesPath, `${JSON.stringify(machineCatalog(snapshot), null, 2)}\n`, 0o600);
   return capabilitiesPath;
 }
 

@@ -298,8 +298,8 @@ function resolveRowAssignment(
 
   if (effectiveTarget === 'other-family' || effectiveTarget === 'other-family, inherit') {
     const otherRow = allRows.find((r) => r.task === 'other-family');
-    const rosterEntries = otherRow?.userTarget || otherRow?.target !== 'inherit'
-      ? (otherRow?.target ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+    const rosterEntries = otherRow && otherRow.target !== 'inherit'
+      ? otherRow.target.split(',').map((s) => s.trim()).filter(Boolean)
       : [];
     const roster = resolveRosterEntries(rosterEntries, catalog, session, {
       enforceOtherFamily: true,
@@ -311,7 +311,7 @@ function resolveRowAssignment(
     const policy: OnAllFailedPolicy = effectiveTarget === 'other-family, inherit'
       ? 'inherit'
       : (row.onAllFailed ?? (taskName === 'verifier' ? 'ask' : 'inherit'));
-    const fallbackToInherit = policy === 'inherit' || roster.fallbackToInherit;
+    const fallbackToInherit = policy === 'inherit';
     const mode = roster.candidates.length > 0
       ? 'delegate'
       : fallbackToInherit ? 'inherit' : policy === 'hold' ? 'hold' : taskName === 'verifier' ? 'ask' : 'skip';
