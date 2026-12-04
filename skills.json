@@ -2,7 +2,7 @@
   "typescript-best-practices": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/typescript-best-practices",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: TypeScript rules for the /start flow. Not for direct use.",
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1 of SKILL.md.",
@@ -12,7 +12,7 @@
   "unslop": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/unslop",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Cut AI tells from written content: docs pages, READMEs, PR descriptions, blog and site copy, and chat replies. Not for code.",
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
@@ -23,7 +23,7 @@
   "technical-writing": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/technical-writing",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "Remove the `disable-model-invocation` frontmatter key so /playbook's opening-a-pr and multi-phase-plan flows can invoke it through the Skill tool."
@@ -32,7 +32,7 @@
   "interrogate": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/interrogate",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Adversaries try to break a change or design, and only findings a run proves survive. Never fixes its findings. Use for /interrogate.",
       "In the intro, `Report the findings. Do not apply fixes.` becomes `Report the findings. Do not fix them.`",
@@ -54,7 +54,7 @@
   "swarm": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/swarm",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Remove the `disable-model-invocation` frontmatter key so /playbook flows can run it through the Skill tool.",
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
@@ -69,7 +69,7 @@
   "architect": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/architect",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Sketch two shapes for a change's types, signatures and module structure before code and pick one, or run /arena for a large or contested design. Use for /architect, or the architect step of a /playbook flow.",
       "Remove the `disable-model-invocation` frontmatter key so /playbook can invoke it.",
@@ -82,7 +82,7 @@
   "arena": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/arena",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "In Phase B, `Spawn all N subagents in one message,` becomes `Spawn the subagents under the Parallel cap (rules.md Workflow Defaults), up to the cap in one message and the next as one finishes,`.",
       "Set the frontmatter description to: Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in the arena', the arena step of /architect, or when one attempt at a non-trivial artifact would lock in the wrong shape.",
@@ -101,7 +101,7 @@
   "figure-it-out": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/figure-it-out",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Design an auditable playbook when no narrower one fits: a large migration, an ambitious multi-part change, or work a human reviews after stepping away. Scales rigor to the task, runs a hypothesis loop, and logs decisions. Use for /figure-it-out, or when /start routes here.",
       "Remove the `disable-model-invocation` frontmatter key so /start can invoke it.",
@@ -114,7 +114,7 @@
   "deslop": {
     "repo": "cursor/plugins",
     "path": "cursor-team-kit/skills/deslop",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Remove AI-generated code slop from the current diff. Run by the opening-a-pr playbook before commit.",
       "Add the line `Source: cursor/plugins, cursor-team-kit (MIT).` under the H1.",
@@ -124,7 +124,7 @@
   "control-ui": {
     "repo": "cursor/plugins",
     "path": "cursor-team-kit/skills/control-ui",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, cursor-team-kit (MIT).` under the H1.",
       "In What It Is Used For, `verify-this` becomes the `verifier` agent, since orbit does not vendor cursor-team-kit's verify-this."
@@ -133,7 +133,7 @@
   "control-cli": {
     "repo": "cursor/plugins",
     "path": "cursor-team-kit/skills/control-cli",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, cursor-team-kit (MIT).` under the H1."
     ]
@@ -141,7 +141,7 @@
   "reflect": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/reflect",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Mine this session's transcript for durable learnings and route each to an edit on a skill it used. Use for /reflect.",
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
@@ -155,7 +155,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/agents/poteto-agent.md",
     "dest": "agents/poteto-agent.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "Set the frontmatter description to orbit's flow: a delegate spawned during a /start flow, fresh per unit of work, that reads orbit's playbook SKILL.md and rules-shared.md first; drop `is_background`.",
@@ -170,7 +170,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/agents/comment-sicko.md",
     "dest": "agents/comment-sicko.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "Replace `I trace the named symbol or call, run `/why` from the **why** skill on it, or both.` with: I read the named symbol's callers and its history with `git log -L` or `git blame`. (Comment Sicko reads the history itself, so its hunt needs no skill call; no-comments runs `/why` from the parent.)",
@@ -181,7 +181,7 @@
   "how": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/how",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Explain how a subsystem works (architecture, runtime flow, where things live, where new code belongs) from one read-only explainer. Use for /how; use /why for motivation.",
       "Remove the `disable-model-invocation` frontmatter key so the lead can invoke it on rules.md's nontrivial-change trigger.",
@@ -192,7 +192,7 @@
   "why": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/why",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Explain why code is the way it is (design rationale, regressions, postmortems, thresholds) from the commits and PR discussions behind it, plus other sources when that trail is thin, citing the record and marking inferences. Use for /why; use /how for runtime behavior.",
       "Remove the `disable-model-invocation` frontmatter key so /playbook's investigate and bug flows and no-comments can invoke it.",
@@ -202,7 +202,7 @@
   "no-comments": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/no-comments",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Set the frontmatter description to: Spawn Comment Sicko over a diff, fix its accepted findings, and offer encodings for claimed constraints. Run by the opening-a-pr playbook before review.",
       "Remove the `disable-model-invocation` frontmatter key; the opening-a-pr playbook invokes it.",
@@ -214,7 +214,7 @@
   "principle-laziness-protocol": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-laziness-protocol",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -222,7 +222,7 @@
   "principle-subtract-before-you-add": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-subtract-before-you-add",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -230,7 +230,7 @@
   "principle-minimize-reader-load": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-minimize-reader-load",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -238,7 +238,7 @@
   "principle-model-the-domain": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-model-the-domain",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -246,7 +246,7 @@
   "principle-boundary-discipline": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-boundary-discipline",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -254,7 +254,7 @@
   "principle-type-system-discipline": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-type-system-discipline",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -262,7 +262,7 @@
   "principle-attack-the-premise": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-attack-the-premise",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -270,7 +270,7 @@
   "principle-prove-it-works": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-prove-it-works",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -278,7 +278,7 @@
   "principle-fix-root-causes": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-fix-root-causes",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -286,7 +286,7 @@
   "principle-test-behavior-not-implementation": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-test-behavior-not-implementation",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -294,7 +294,7 @@
   "principle-explain-the-number": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-explain-the-number",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -302,7 +302,7 @@
   "benchmark-checklist": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/benchmark-checklist",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "Rename the pstack playbooks to orbit's: `the **Perf issue** playbook's baseline` becomes `the perf flow's baseline (`/playbook perf`)`; `the **Hillclimb** playbook's harness` becomes `the hillclimb flow's harness (`/playbook hillclimb`)`."
@@ -311,7 +311,7 @@
   "tdd": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/tdd",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -319,7 +319,7 @@
   "principle-never-block-on-the-human": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-never-block-on-the-human",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -327,7 +327,7 @@
   "principle-guard-the-context-window": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-guard-the-context-window",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -335,7 +335,7 @@
   "principle-build-the-lever": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-build-the-lever",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -343,7 +343,7 @@
   "principle-encode-lessons-in-structure": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-encode-lessons-in-structure",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -351,7 +351,7 @@
   "principle-exhaust-the-design-space": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-exhaust-the-design-space",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -359,7 +359,7 @@
   "principle-experience-first": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-experience-first",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -367,7 +367,7 @@
   "principle-foundational-thinking": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-foundational-thinking",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -375,7 +375,7 @@
   "principle-make-operations-idempotent": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-make-operations-idempotent",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -383,7 +383,7 @@
   "principle-migrate-callers-then-delete-legacy-apis": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-migrate-callers-then-delete-legacy-apis",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -391,7 +391,7 @@
   "principle-outcome-oriented-execution": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-outcome-oriented-execution",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -399,7 +399,7 @@
   "principle-redesign-from-first-principles": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-redesign-from-first-principles",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -407,7 +407,7 @@
   "principle-separate-before-serializing-shared-state": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-separate-before-serializing-shared-state",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -415,7 +415,7 @@
   "principle-sequence-verifiable-units": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/principle-sequence-verifiable-units",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1."
     ]
@@ -423,7 +423,7 @@
   "show-me-your-work": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/show-me-your-work",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "After the `references/decision-log-template.tsv` and `scripts/log.sh` paths, say they are in this skill's directory.",
@@ -437,7 +437,7 @@
   "recall": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/recall",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "Replace the `~/.cursor/projects/<slug>/agent-transcripts/` paragraph with: Transcripts are the top-level `*.jsonl` files in this project's folder, found with `ls ~/.claude/projects/*/${CLAUDE_SESSION_ID}.jsonl`.",
@@ -451,7 +451,7 @@
   "automate-me": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/automate-me",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "Replace Cursor's `create-skill` with the `skill-creator` skill (or direct authoring if it isn't installed); `AskQuestion` with `AskUserQuestion` and `allow_multiple` with `multiSelect`; `.cursor/skills` and `~/.cursor/skills` with `.claude/skills` and `~/.claude/skills`.",
@@ -463,7 +463,7 @@
   "create-verification-skill": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/create-verification-skill",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "`.cursor/skills/` becomes `.claude/skills/` (intro, step 2, step 3).",
@@ -474,7 +474,7 @@
   "maintain-verification-skill": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/maintain-verification-skill",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
       "In step 0, `.cursor/skills/verify-*/` becomes `.claude/skills/verify-*/`.",
@@ -490,7 +490,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/references/bugbot-triage.md",
     "dest": "skills/playbook/references/bugbot-triage.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1, above the intro paragraph."
     ]
@@ -498,7 +498,7 @@
   "ketchup": {
     "repo": "cursor/plugins",
     "path": "pstack/skills/ketchup",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Keep `disable-model-invocation` in the frontmatter: the autopilot playbooks read it by path.",
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
@@ -510,7 +510,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/playbooks/pause-safely.md",
     "dest": "skills/pause-safely/SKILL.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Replace the `### Pause safely` heading with frontmatter (`name: pause-safely`, description: Stop cleanly and leave a resume note a fresh session can pick up. Use when the user asks to pause, stop for now or go offline, before switching model, or before imminent context compaction. Not on \"keep going\" or \"don't stop\".), then `# Pause safely` and the line `Source: cursor/plugins, pstack (MIT).` above the intro paragraph.",
       "In step 3, `Commit uncommitted edits` becomes `Have gitops commit uncommitted edits`, and append `Leave a task worktree in place.`",
@@ -526,7 +526,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/playbooks/session-pickup.md",
     "dest": "skills/session-pickup/SKILL.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Replace the `### Session pickup` heading with frontmatter (`name: session-pickup`, description: Resume a prior session's work in this project from its transcript, branch or resume note., `disable-model-invocation: true`), then `# Session pickup`, the line `Source: cursor/plugins, pstack (MIT).`, and the line !`git status --short` above the intro.",
       "In step 1, replace the `agent-transcripts/` / cloud-agent locate sentence with: find this project's transcript folder with `ls ~/.claude/projects/*/${CLAUDE_SESSION_ID}.jsonl`, take its newest other top-level `*.jsonl` by `ls -t`, never read another project's transcripts, also use a pushed branch the user names and the `resume-<slug>.md` memory note for the task slug the user names, else the one whose `originSessionId` matches; add `If that session was trivial (only a pickup), step back to the one before.`; drop the guard-the-context-window skill reference and the Subagents sentence.",
@@ -543,7 +543,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/playbooks/worktree-cleanup.md",
     "dest": "skills/worktree-cleanup/SKILL.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Replace the `### Worktree and simulator cleanup` heading with frontmatter (`name: worktree-cleanup`, description: Reclaim local disk by pruning merged or abandoned git worktrees and stale iOS simulators. Use on \"what's using my disk\", \"clean up worktrees\", \"prune safe-to-prune worktrees\", \"free up space\" or \"delete old simulators\".), then `# Worktree and simulator cleanup` and the line `Source: cursor/plugins, pstack (MIT).`",
       "In step 1, run `scripts/worktree-audit.sh` from this skill's directory, and `.cursor/worktrees/myrepo/x` becomes `.claude/worktrees/x`.",
@@ -561,7 +561,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/worker.md",
     "dest": "skills/playbook/worker.md",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Only start an agent when the kickoff and host allow it. Follow the host adapter for PR tools and the kickoff for any stricter limits on edits, commits, pushes or shipping."
     ]
@@ -570,7 +570,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/scripts/worktree-audit.sh",
     "dest": "skills/worktree-cleanup/scripts/worktree-audit.sh",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "edits": [
       "Replace the forge CLI lookup with --prs <file>, a validated JSON array of T3 pull_request_list entries. Prefer open PRs, retain draft state, and require ancestry or a merged PR for the safe bucket. Preserve spaces in worktree paths.",
       "Replace the `~/.cursor/projects/<slug>/agent-transcripts` lookup with Claude Code's `~/.claude/projects/<slug>/**/*.jsonl`, where `slugify` replaces every non-alphanumeric char with `-`; scan the main worktree's slug as a prefix (`repo_transcripts`) so sibling-worktree sessions count, and per worktree take the newest of its own slug dir's `*.jsonl` and any repo transcript naming its path.",
@@ -581,7 +581,7 @@
     "repo": "cursor/plugins",
     "path": "pstack/skills/poteto-mode/playbooks",
     "dest": "skills/playbook/playbooks",
-    "sha": "0b46ec399d55f2829e88822998f53b84944837d3",
+    "sha": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
     "skip": [
       "authoring-a-skill.md",
       "autonomous-run.md",
