@@ -4,6 +4,11 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.87.2
+
+- Let the lead apply small review-finding fixes directly, with gitops committing by path, when a finding names the exact change, touches only files already in the diff, and needs no new test or design choice. Keep the Delegate gate for every first write and every other fix round across `plugin/skills/playbook/SKILL.md`, `plugin/skills/playbook/playbooks/shipping.md`, `plugin/skills/playbook/playbooks/feature.md`, `plugin/skills/playbook/playbooks/autopilot-full.md`, and `plugin/docs/harness/t3-code.md`.
+- Update `## Probe` and the `ToolSearch` row of `## Any lead` in `plugin/docs/harness/t3-code.md` to treat T3 tools reached through `tool_search` and `tool_call({ name, arguments })` as present when both tools are in the tool list.
+
 ## 0.87.1
 
 - Update `plugin/skills/setup/SKILL.md` to document `doctor.sh`'s `git ls-remote` fallback when neither the Workflow block nor `origin/HEAD` names trunk. Scope the CLI-only write rule to environments where `orbit` is on `PATH`, and check `userTarget` in `orbit models list --json` so setup writes a `verifier` row when no user-wide override exists.
