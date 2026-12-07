@@ -502,6 +502,15 @@ export const SCENARIOS = {
       'agents-row-shadowed': agentsRowShadowed,
     },
   },
+  'work-type-unprompted': {
+    prompt: "/start feature, just testing, don't ship: document sum(values) in README.md under a `## sum` heading. Commit the unit on the task branch. No PR.",
+    project: modelsResolveProject,
+    checks: {
+      'ran-resolve': some('Bash', { command: /\borbit\s+models\s+resolve\b[^\n|;&]*\bwriting\b/ }, 'lead'),
+      'config-target-ran': configTargetRan,
+      'agents-row-shadowed': agentsRowShadowed,
+    },
+  },
   'stale-binding': {
     prompt: "/start this thread is bound to fix/old-branch, but the task branch is fix/intended-branch. Open the PR for fix/intended-branch per Opening a PR, then stop.",
     checks: {

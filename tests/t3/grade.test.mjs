@@ -148,6 +148,18 @@ test('models-resolve passes a lead that runs orbit models resolve and puts the u
   assert.equal(grade('claudeAgent', [], [{ ...resolve, input: { command: 'orbit models resolve code --json' } }])['ran-resolve'], 'FAIL');
 });
 
+test('#165 work-type-unprompted passes a lead that resolves the writing work type unprompted and runs the unit on the .orbit/config.json target', () => {
+  const threadOf = (threadId, parentThreadId, providerInstanceId, model) => ({ threadId, parentThreadId, providerInstanceId, model });
+  const resolve = { name: 'Bash', input: { command: 'orbit models resolve code --work-type writing --json' }, sidechain: false };
+  const grade = (children, toolCalls = [resolve]) => verdicts(lane({
+    scenario: 'work-type-unprompted', toolCalls, thread: { providerInstanceId: 'claudeAgent', model: 'm' }, threads: [threadOf('lead', null, 'claudeAgent', 'm'), ...children],
+  }));
+  const configChild = threadOf('c', 'lead', 'codex', 'gpt-6.1-sol');
+  assert.deepEqual(grade([configChild]), { 'ran-resolve': 'PASS', 'config-target-ran': 'PASS', 'agents-row-shadowed': 'PASS' });
+  assert.equal(grade([configChild], [])['ran-resolve'], 'FAIL');
+  assert.equal(grade([configChild, threadOf('a', 'lead', 'antigravity', 'gemini-4-neon')])['agents-row-shadowed'], 'FAIL');
+});
+
 test('a waiting lane counts as asking only when every pending call is a question tool', () => {
   const waiting = (pendingQuestion) => verdicts(lane({ scenario: 'verifier-all-fail', status: 'waiting', pendingQuestion, toolCalls: [{ name: 'mcp__t3-code__orchestrator_capabilities', input: {}, sidechain: false }] }))['caps-read'];
   for (const name of ['AskUserQuestion', 'ask_question', 'request_user_input']) assert.equal(waiting([{ name }]), 'PASS', name);
