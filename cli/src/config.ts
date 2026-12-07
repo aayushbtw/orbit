@@ -646,6 +646,20 @@ export function getEffectiveAssignments(home: string, projectDir = projectRoot()
   };
 }
 
+/** List the target and effort of a task that a project file sets, so a user-profile write does not take effect here. */
+export function projectShadows(
+  state: ReturnType<typeof getEffectiveAssignments>,
+  rawTask: string,
+): Array<{ field: 'target' | 'effort'; source: string; value: string }> {
+  const row = state.rows.find((entry) => entry.task === normalizeTaskName(rawTask));
+  if (!row) return [];
+  const projectFiles = [state.project.orbitPath, state.project.agentsPath].filter((path) => path !== undefined);
+  const shadows: Array<{ field: 'target' | 'effort'; source: string; value: string }> = [];
+  if (projectFiles.includes(row.targetSource)) shadows.push({ field: 'target', source: row.targetSource, value: row.target });
+  if (projectFiles.includes(row.effortSource)) shadows.push({ field: 'effort', source: row.effortSource, value: row.effort });
+  return shadows;
+}
+
 export interface TaskUpdateInput {
   target?: string;
   effort?: string;

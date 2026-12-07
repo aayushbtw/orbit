@@ -37,6 +37,7 @@ import {
   loadConfig,
   loadConfigForHostWrite,
   normalizeTaskName,
+  projectShadows,
   resetAssignments,
   saveConfig,
   saveProfile,
@@ -408,6 +409,14 @@ async function editModels(options: { catalog?: string; project?: boolean }) {
     ? unsetTaskAssignment(home, name, { projectDir: projDir })
     : setTaskAssignment(home, name, { target: resolvedTarget, effort, use: use?.trim() }, { projectDir: projDir, catalog });
   console.log(formatEffectiveRows(next));
+  if (!projDir) printShadowNotices(next, name);
+}
+
+function printShadowNotices(state: ReturnType<typeof getEffectiveAssignments>, rawTask: string) {
+  const task = normalizeTaskName(rawTask);
+  for (const { field, source, value } of projectShadows(state, task)) {
+    console.error(`Note: ${source} sets ${task} ${field} to "${value}", which overrides your user setting in this project; edit that file or run orbit models set --project to change it.`);
+  }
 }
 
 function checkToolVersion(binary: string, args: string[] = ['--version']) {
@@ -857,6 +866,7 @@ modelCommand.command('set <task> <target>')
       { projectDir: isProject ? projectRoot() : undefined, catalog },
     );
     output(next.rows, isJson, () => formatEffectiveRows(next));
+    if (!isProject && !isJson) printShadowNotices(next, task);
   });
 
 modelCommand.command('unset <task>')
