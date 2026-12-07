@@ -4,6 +4,11 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.3
+
+- Move Shipping's diff review from `advisor` to `judgment` in `CANONICAL_TASKS` in `cli/src/config.ts`, which `orbit models list --json` shows, and name the `judgment` model at that step in `plugin/rules.md`, to match `plugin/skills/playbook/playbooks/shipping.md`. Fixes #163.
+- Add `cli/test/config.test.ts`, which checks that the role `CANONICAL_TASKS` gives the diff review matches the role bullet in `plugin/rules.md`.
+
 ## 0.88.2
 
 - Add **Cleanup gates** to `plugin/skills/playbook/playbooks/opening-a-pr.md`. The lead reviews the diff and runs `/deslop` before each gitops commit and `/no-comments` before the open-PR brief, even without a native task tool. Each commit brief carries `Cleanup: reviewed diff; /deslop ran`, and the open-PR brief adds `/no-comments ran`. A skipped gate reads `waived: <reason>`. The Delegate gate and Opening a PR gate in `plugin/skills/playbook/SKILL.md` match. Fixes #164.
