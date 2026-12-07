@@ -32,7 +32,7 @@ export interface CellEscalation {
 }
 
 export interface TaskAssignment {
-  target: string;
+  target?: string;
   effort?: string;
   options?: Record<string, string | boolean>;
   fallbacks?: string[];
@@ -54,7 +54,6 @@ export interface ProfilePanels {
 
 export interface WorkTypeConfig extends TaskAssignment {
   name: string;
-  use: string;
 }
 
 export interface ProfileConfig {
@@ -153,7 +152,6 @@ function tableCells(line: string): string[] {
 }
 
 interface ParsedMarkdownRow {
-  rawTask: string;
   task: string;
   use: string;
   model: string;
@@ -205,7 +203,6 @@ export function parseMarkdownModelsTable(text: string, opts: { insideWorkflow?: 
     if (seen.has(task)) throw new Error(`Duplicate Models row: ${rawTask}`);
     seen.add(task);
     rows.push({
-      rawTask,
       task,
       use: parts[1].trim(),
       model: unwrapBackticks(parts[2]),
@@ -228,7 +225,7 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
     if (row.task === 'arena') {
       const entries = splitList(row.model);
       const judgeEntry = entries.find((entry) => JUDGE_ENTRY.test(entry));
-      const judge = judgeEntry?.match(JUDGE_ENTRY)?.[1].trim();
+      const judge = judgeEntry?.replace(JUDGE_ENTRY, '$1').trim();
       const runners = entries.filter((entry) => entry !== judgeEntry);
       if (judge !== undefined && !validateSeatEntry(judge)) throw new Error(`Invalid arena judge "${judge}" in the Models table.`);
       const bad = runners.find((entry) => !validateSeatEntry(entry));
@@ -246,7 +243,7 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
         profile.panels['other-family'] = splitList(row.model);
       }
       if (row.effort) {
-        profile.tasks['other-family'] = { target: row.model || 'inherit', effort: row.effort };
+        profile.tasks['other-family'] = { effort: row.effort };
       }
       continue;
     }
@@ -254,9 +251,9 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
     const parsedModel = parseRetryCell(row.model);
     const parsedEffort = parseRetryCell(row.effort);
     const assignment: TaskAssignment = {
-      target: parsedModel.base || '',
+      target: parsedModel.base,
       ...(parsedEffort.base ? { effort: parsedEffort.base } : {}),
-      ...(row.use ? { use: row.use } : {}),
+      use: row.use,
     };
     if (parsedModel.after !== undefined || parsedEffort.after !== undefined) {
       assignment.escalate = {
@@ -266,14 +263,9 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
     }
 
     if (Object.hasOwn(CANONICAL_TASKS, row.task)) {
-      if (row.task === 'verifier' && assignment.target === 'other-family, inherit') {
-        assignment.onAllFailed = 'inherit';
-      } else if (row.task === 'verifier' && assignment.target === 'other-family') {
-        assignment.onAllFailed = 'ask';
-      }
       profile.tasks[row.task] = assignment;
     } else {
-      profile.workTypes.push({ ...assignment, name: row.task, use: row.use });
+      profile.workTypes.push({ ...assignment, name: row.task });
     }
   }
   return profile;
@@ -297,7 +289,7 @@ function cloneProfile(profile?: Partial<ProfileConfig>): ProfileConfig {
     if (Object.hasOwn(CANONICAL_TASKS, name) || name === 'other-family') {
       tasks[name] = assignment;
     } else if (!workTypes.some((w) => w.name === name)) {
-      workTypes.push({ ...assignment, name, use: assignment.use || name });
+      workTypes.push({ ...assignment, name });
     }
   }
   return { tasks, panels: structuredClone(profile?.panels ?? {}), workTypes };
@@ -367,7 +359,7 @@ export function loadConfig(home: string): LoadedConfig {
     return { config, source: legacyPath, migratedFrom: legacyPath };
   }
 
-  return { config: defaultConfig(), source: undefined };
+  return { config: defaultConfig() };
 }
 
 /** Atomically write ~/.config/orbit/config.json under a directory lock. */
@@ -389,7 +381,7 @@ export interface ProjectOverrides {
 }
 
 /** Read project overrides from AGENTS.md (### Models) and .orbit/config.json, reporting malformed files in projectConfigError. */
-export function loadProjectOverrides(dir = projectRoot()): ProjectOverrides {
+export function loadProjectOverrides(dir?: string): ProjectOverrides {
   const root = projectRoot(dir);
   const errors: string[] = [];
   const agentsPath = join(root, 'AGENTS.md');
@@ -518,14 +510,21 @@ interface AssignmentHit {
   source: string;
 }
 
+/** The onAllFailed a verifier Model sets in a layer that names none (rules.md Models, verifier bullet). */
+function verifierPolicy(target?: string): OnAllFailedPolicy | undefined {
+  if (target === 'other-family') return 'ask';
+  if (target === 'other-family, inherit') return 'inherit';
+  return undefined;
+}
+
 /** Take each cell from the first layer where it is non-blank; an escalation comes with its cell. */
-function mergeCells(hits: AssignmentHit[], defaults: { target: string; use: string }) {
+function mergeCells(hits: AssignmentHit[], defaults: { target: string; use: string; policy?: typeof verifierPolicy }) {
   const find = (has: (assignment: TaskAssignment) => unknown) => hits.find((hit) => has(hit.assignment))?.assignment;
   const targetHit = hits.find((hit) => hit.assignment.target);
   const effortHit = hits.find((hit) => hit.assignment.effort);
   const model = targetHit?.assignment.escalate?.model;
   const effort = effortHit?.assignment.escalate?.effort;
-  const onAllFailed = find((a) => a.onAllFailed)?.onAllFailed;
+  const onAllFailed = hits.map(({ assignment }) => assignment.onAllFailed ?? defaults.policy?.(assignment.target)).find(Boolean);
   return {
     use: find((a) => a.use)?.use || defaults.use,
     target: targetHit?.assignment.target || defaults.target,
@@ -540,7 +539,7 @@ function mergeCells(hits: AssignmentHit[], defaults: { target: string; use: stri
 }
 
 /** Merge user profile + project AGENTS.md + project .orbit/config.json into effective assignments. */
-export function getEffectiveAssignments(home: string, projectDir = projectRoot()): {
+export function getEffectiveAssignments(home: string, projectDir?: string): {
   configPath: string;
   source?: string;
   migratedFrom?: string;
@@ -553,7 +552,7 @@ export function getEffectiveAssignments(home: string, projectDir = projectRoot()
 } {
   const paths = orbitPaths(home);
   const loaded = loadConfig(home);
-  const profile = loaded.config.profiles[loaded.config.activeProfile] ?? emptyProfile();
+  const profile = loaded.config.profiles[loaded.config.activeProfile];
   const project = loadProjectOverrides(projectDir);
   const rows: EffectiveAssignmentRow[] = [];
 
@@ -573,45 +572,49 @@ export function getEffectiveAssignments(home: string, projectDir = projectRoot()
     rows.push({
       task,
       kind: 'task',
-      ...mergeCells(hitsFor((data) => data.tasks[task]), { target: meta.default, use: meta.use }),
+      ...mergeCells(hitsFor((data) => data.tasks[task]), { target: meta.default, use: meta.use, ...(task === 'verifier' ? { policy: verifierPolicy } : {}) }),
       userTarget: userTask?.target ?? '',
       userEffort: userTask?.effort ?? '',
     });
   }
 
+  const firstPanel = <T>(pick: (panels: ProfilePanels) => T | undefined, has: (value: T) => boolean) => {
+    for (const layer of layers) {
+      const value = layer.data && pick(layer.data.panels);
+      if (value !== undefined && has(value)) return { value, source: layer.source };
+    }
+    return undefined;
+  };
+
   // other-family panel
-  const otherFamilyHit = layers
-    .map((layer) => ({ entries: layer.data?.panels?.['other-family'], source: layer.source }))
-    .find((hit) => Array.isArray(hit.entries) && hit.entries.length > 0);
+  const otherFamilyHit = firstPanel((panels) => panels['other-family'], (entries) => entries.length > 0);
   const otherFamilyEffort = layers
-    .map((layer) => ({ effort: layer.data?.tasks?.['other-family']?.effort, source: layer.source }))
+    .map((layer) => ({ effort: layer.data?.tasks['other-family']?.effort, source: layer.source }))
     .find((hit) => Boolean(hit.effort));
   rows.push({
     task: 'other-family',
     kind: 'panel',
     use: 'Panel seat on another family under T3 Code',
-    target: otherFamilyHit?.entries?.join(', ') || 'inherit',
-    targetSource: otherFamilyHit ? otherFamilyHit.source : 'default',
+    target: otherFamilyHit?.value.join(', ') || 'inherit',
+    targetSource: otherFamilyHit?.source ?? 'default',
     effort: otherFamilyEffort?.effort || '',
     effortSource: otherFamilyEffort ? otherFamilyEffort.source : 'default',
     options: {},
     fallbacks: [],
     userTarget: profile.panels['other-family']?.join(', ') ?? '',
     userEffort: profile.tasks['other-family']?.effort ?? '',
-    entries: otherFamilyHit?.entries ?? [],
+    entries: otherFamilyHit?.value ?? [],
   });
 
   // interrogate panel
-  const interrogateHit = layers
-    .map((layer) => ({ entries: layer.data?.panels?.interrogate, source: layer.source }))
-    .find((hit) => Array.isArray(hit.entries) && hit.entries.length > 0);
-  const interrogateEntries = interrogateHit?.entries ?? ['judgment', 'other-family'];
+  const interrogateHit = firstPanel((panels) => panels.interrogate, (entries) => entries.length > 0);
+  const interrogateEntries = interrogateHit?.value ?? ['judgment', 'other-family'];
   rows.push({
     task: 'interrogate',
     kind: 'panel',
     use: 'Adversarial review seats',
     target: interrogateEntries.join(', '),
-    targetSource: interrogateHit ? interrogateHit.source : 'default',
+    targetSource: interrogateHit?.source ?? 'default',
     effort: '',
     effortSource: 'default',
     options: {},
@@ -622,17 +625,15 @@ export function getEffectiveAssignments(home: string, projectDir = projectRoot()
   });
 
   // arena panel
-  const arenaHit = layers
-    .map((layer) => ({ arena: layer.data?.panels?.arena, source: layer.source }))
-    .find((hit) => hit.arena && (hit.arena.runners?.length || hit.arena.judge));
-  const arenaRunners = arenaHit?.arena?.runners?.length ? arenaHit.arena.runners : ['judgment', 'code'];
-  const arenaJudge = arenaHit?.arena?.judge || 'other-family';
+  const arenaHit = firstPanel((panels) => panels.arena, (arena) => Boolean(arena.runners?.length || arena.judge));
+  const arenaRunners = arenaHit?.value.runners?.length ? arenaHit.value.runners : ['judgment', 'code'];
+  const arenaJudge = arenaHit?.value.judge || 'other-family';
   rows.push({
     task: 'arena',
     kind: 'panel',
     use: 'Parallel bakeoff runners and judge',
     target: `runners=[${arenaRunners.join(', ')}] judge=${arenaJudge}`,
-    targetSource: arenaHit ? arenaHit.source : 'default',
+    targetSource: arenaHit?.source ?? 'default',
     effort: '',
     effortSource: 'default',
     options: {},
