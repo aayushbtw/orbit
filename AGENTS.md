@@ -8,12 +8,6 @@
 - Transcript audit: `node tests/audit/audit.mjs --projects <dirs> --since <date>` reads local Claude Code transcripts and prints orbit's metrics (guard refusals, worktree exits, rules reads, verifier verdicts, foreground waits, user corrections), with baselines to compare against (see `tests/audit/README.md`; reads local files only; not part of Check).
 - T3 lane: `node tests/t3/lane.mjs --head <ref> --scenario <slug>` runs one T3 thread with orbit loaded from `<ref>` (see `tests/t3/README.md`; costs a real session; not part of Check).
 
-### Models
-
-| Task | Use for | Model | Effort |
-| --- | --- | --- | --- |
-| other-family | panel seat on another family | inherit | |
-
 ## Maintaining orbit
 
 - pstack (`cursor/plugins` at the `sha` in `skills.json`) is the reference. Copy its wording and names. Record each divergence in `docs/pstack-differences.md`.

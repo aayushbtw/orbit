@@ -415,6 +415,29 @@ test('migrates legacy models.md, strips backticks in AGENTS.md, and layers proje
   expect(cleared.find((row: Item) => row.task === 'writing')).toBeUndefined();
 });
 
+test('models set warns when a project file overrides the task it writes to the user profile', () => {
+  const agents = realpathSync(seed('repo/AGENTS.md', '## Workflow\n\n### Models\n\n' + headings
+    + '| other-family | panel seat | inherit | |\n'));
+  const orbit = join(realpathSync(workspace), '.orbit/config.json');
+  seed('repo/.orbit/config.json', JSON.stringify({ tasks: { code: { target: 'three/coder', effort: 'high' } } }));
+
+  const panel = run('models', 'set', 'other-family', 'codex');
+  expect(panel.status).toBe(0);
+  expect(panel.stderr).toContain(`Note: ${agents} sets other-family target to "inherit", which overrides your user setting in this project`);
+
+  const code = run('models', 'set', 'code', 'codex/gpt-5');
+  expect(code.status).toBe(0);
+  expect(code.stderr).toContain(`Note: ${orbit} sets code target to "three/coder"`);
+  expect(code.stderr).toContain(`Note: ${orbit} sets code effort to "high"`);
+
+  const free = run('models', 'set', 'judgment', 'codex/gpt-5');
+  expect(free.status).toBe(0);
+  expect(free.stderr).toBe('');
+
+  expect(run('models', 'set', 'code', 'codex/gpt-5', '--project').stderr).toBe('');
+  json('models', 'set', 'code', 'codex/gpt-5');
+});
+
 test('profiles can save, switch, inspect, and delete independently', () => {
   json('models', 'set', 'code', 'codex/gpt-6.2-sol', '--effort', 'medium');
   json('profile', 'save', 'fast-mode');
