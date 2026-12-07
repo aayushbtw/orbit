@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { openPrStep } from './open-pr-step.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(repo, path), 'utf8');
@@ -232,17 +233,6 @@ test('#137 /update-skills resolves its checkout, bumps every version file and re
   assert.doesNotMatch(docs.updateSkills, /~\/Projects\/orbit/, 'no hardcoded checkout path');
   has('updateSkills', '`git rev-parse --show-toplevel`', '`plugin/manifest.json`', '`cli/package.json`', '`cli/package-lock.json`', '`CHANGELOG.md`', 'tests/version-bump.sh', 'could not be replayed');
 });
-
-// The Open a PR row. `status` is the lead's t3_worktree_status read, `intended` the task branch.
-function openPrStep(status, intended) {
-  if (!status?.branch || !intended) return { tool: null, ask: 'bound and intended branch' };
-  if (status.branch === intended) return { tool: 'pull_request_create' };
-  return {
-    tool: null,
-    push: `git -C ${status.worktreePath} push -u origin ${intended}`,
-    report: `binding mismatch: bound ${status.branch}, intended ${intended}`,
-  };
-}
 
 const boundStatus = { worktreePath: '/tmp/wt/fix-login', branch: 'fix/login' };
 const staleStatus = { worktreePath: '/tmp/wt/fix-login-2', branch: 'fix/login' };

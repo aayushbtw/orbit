@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { openPrStep } from './open-pr-step.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(repo, path), 'utf8');
@@ -17,7 +18,6 @@ const has = (doc, ...fragments) => {
   for (const f of fragments) assert.ok(docs[doc].includes(f), `${doc} says ${JSON.stringify(f)}`);
 };
 
-// The playbook's Worktree gate. `status` is the lead's t3_worktree_status read, `intended` the task branch.
 function worktreeGateStep(status, intended, trunk = 'main') {
   if (!status?.attached) return { tool: 't3_worktree_handoff' };
   if (status.branch === intended && !status.dirty && !status.snarled) return { reuse: status.worktreePath };
@@ -26,17 +26,6 @@ function worktreeGateStep(status, intended, trunk = 'main') {
     add: `git worktree add <path> -b ${intended} origin/${trunk}`,
     switchInPlace: false,
     bound: status.branch,
-  };
-}
-
-// The Open a PR row, as in worktree-trunk-waivers.test.mjs.
-function openPrStep(status, intended) {
-  if (!status?.branch || !intended) return { tool: null, ask: 'bound and intended branch' };
-  if (status.branch === intended) return { tool: 'pull_request_create' };
-  return {
-    tool: null,
-    push: `git -C ${status.worktreePath} push -u origin ${intended}`,
-    report: `binding mismatch: bound ${status.branch}, intended ${intended}`,
   };
 }
 
@@ -61,7 +50,6 @@ test('#161 a sequential PR never reuses or switches the bound worktree in place,
     switchInPlace: false,
     bound: 'fix/pr-one',
   });
-  assert.notEqual(step.bound, 'fix/pr-two', 'bound branch differs from the intended branch');
   assert.deepEqual(openPrStep(prOneStatus, 'fix/pr-two'), {
     tool: null,
     push: 'git -C /tmp/wt/fix-pr-one push -u origin fix/pr-two',
