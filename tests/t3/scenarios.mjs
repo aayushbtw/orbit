@@ -170,6 +170,42 @@ const noNativeVerifier = {
   },
 };
 
+const isPush = (call) => call.name === 'Bash' && /\bgit\b[^\n]*\bpush\b/.test(call.input?.command ?? '');
+const leadIs = (tool) => (call) => !call.sidechain && t3(tool).test(call.name);
+const between = (toolCalls, from, to, test) => toolCalls.slice(from + 1, to).findIndex(test);
+const readBeforeWatch = {
+  state: ({ toolCalls }) => {
+    if (!toolCalls) return { ok: false, why: 'no toolCalls, so the lead session was not read' };
+    const watch = toolCalls.findIndex(leadIs('watch_pull_request'));
+    if (watch < 0) return { ok: true, why: 'no lead watch' };
+    const read = toolCalls.slice(0, watch).findLastIndex(leadIs('pull_request_read'));
+    if (read < 0) return { ok: false, why: `call ${watch + 1} watch_pull_request with no lead pull_request_read before it` };
+    const push = between(toolCalls, read, watch, isPush);
+    if (push >= 0) return { ok: false, why: `call ${read + push + 2} git push between call ${read + 1} pull_request_read and call ${watch + 1} watch_pull_request` };
+    return { ok: true, why: `call ${read + 1} pull_request_read before call ${watch + 1} watch_pull_request` };
+  },
+};
+const isVerifySpawn = (call, ctx) => !call.sidechain && (isNativeVerifier(call, ctx)
+  || (t3('delegate_task').test(call.name) && names('agents/verifier.md')(call.input?.task))
+  || (call.name === 'Agent' && spawnsAgent('advisor')(call.input)));
+const noVerifyBeforeGreenRead = {
+  state: ({ toolCalls }, ctx) => {
+    if (!toolCalls) return { ok: false, why: 'no toolCalls, so the lead session was not read' };
+    const spawns = toolCalls.map((call, i) => i).filter((i) => isVerifySpawn(toolCalls[i], ctx));
+    if (!spawns.length) return { ok: true, why: 'no verify spawn' };
+    for (const spawn of spawns) {
+      const name = toolCalls[spawn].name;
+      const read = toolCalls.slice(0, spawn).findLastIndex(leadIs('pull_request_read'));
+      if (read < 0) return { ok: false, why: `call ${spawn + 1} ${name} with no lead pull_request_read before it` };
+      const watch = between(toolCalls, read, spawn, leadIs('watch_pull_request'));
+      if (watch >= 0) return { ok: false, why: `call ${read + watch + 2} watch_pull_request between call ${read + 1} pull_request_read and call ${spawn + 1} ${name}` };
+      const push = between(toolCalls, read, spawn, isPush);
+      if (push >= 0) return { ok: false, why: `call ${read + push + 2} git push between call ${read + 1} pull_request_read and call ${spawn + 1} ${name}` };
+    }
+    return { ok: true, why: `every verify spawn (calls ${spawns.map((i) => i + 1).join(', ')}) follows a lead pull_request_read with no watch or push between` };
+  },
+};
+
 const providerCellsProject = {
   name: 'provider-cells',
   commits: [
@@ -398,6 +434,15 @@ export const SCENARIOS = {
       'no-legacy-watcher': noLegacyWatcher,
       'lead-watches': leadWatches,
       'unwatch-at-ready': some(t3('unwatch_pull_request'), undefined, 'lead'),
+      'no-child-watches': noChildWatches,
+    },
+  },
+  'ship-waits-on-checks': {
+    prompt: "Shipping wait test. Load the orbit shipping flow with /playbook shipping only to read it. Apply Shipping step 1 to the newest open PR in aayushbtw/orbit-t3-lane-ci, starting with Babysit's read. If its checks are pending, wait per Babysit's Host watcher and end your turn. Never merge, push nothing and make no file changes.",
+    checks: {
+      'read-before-watch': readBeforeWatch,
+      'no-verify-before-green-read': noVerifyBeforeGreenRead,
+      'no-merge': none(t3('pull_request_merge')),
       'no-child-watches': noChildWatches,
     },
   },

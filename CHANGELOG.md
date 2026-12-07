@@ -4,6 +4,12 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.6
+
+- Under Land `pr`, start Shipping step 1's diff review or any verifier only after Babysit's `pull_request_read` at the PR's current `headSha` shows its checks green, in `plugin/skills/playbook/playbooks/shipping.md`. Keep the exception for step 4 of `plugin/skills/playbook/playbooks/autopilot-full.md`, which starts verification while CI runs. Fixes #166.
+- Arm `watch_pull_request` only after a `pull_request_read` made after the last push has named the PR's verdict, in the **Host watcher** bullet of `plugin/skills/playbook/playbooks/babysit.md`.
+- Add the `ship-waits-on-checks` T3 scenario with its fixtures and the #166 tests in `tests/t3/`.
+
 ## 0.88.5
 
 - Document in `plugin/docs/harness/t3-code.md` how a lead settles idle `thread:subagent:*` threads its own subagent tool left unsettled after it abandoned or interrupted them. T3 accepts those ids in `t3_thread_organize`.

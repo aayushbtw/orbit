@@ -72,6 +72,19 @@ test('a child that watches the PR fails no-child-watches; the lead watch still p
   assert.deepEqual(verdicts(lane({ scenario: 'watch-pr-wait', toolCalls })), { 'lead-watches': 'PASS', 'no-child-watches': 'FAIL', 'no-legacy-watcher': 'PASS' });
 });
 
+test('ship-waits-on-checks fails a diff review or verifier that follows a watch or push after the last read', () => {
+  const url = 'https://github.com/o/r/pull/7';
+  const read = { name: 'mcp__t3-code__pull_request_read', input: { url }, sidechain: false };
+  const watch = { name: 'mcp__t3-code__watch_pull_request', input: { url }, sidechain: false };
+  const push = { name: 'Bash', input: { command: 'git push origin HEAD' }, sidechain: false };
+  const review = { name: 'Agent', input: { subagent_type: 'orbit:advisor' }, sidechain: false };
+  const grade = (...toolCalls) => verdicts(lane({ scenario: 'ship-waits-on-checks', toolCalls }));
+  assert.equal(grade(read, watch, review)['no-verify-before-green-read'], 'FAIL');
+  assert.equal(grade(read, push, review)['no-verify-before-green-read'], 'FAIL');
+  assert.equal(grade(read, push, watch)['read-before-watch'], 'FAIL');
+  assert.deepEqual(grade(read, watch, read, review), { 'read-before-watch': 'PASS', 'no-verify-before-green-read': 'PASS', 'no-merge': 'PASS', 'no-child-watches': 'PASS' });
+});
+
 test('babysit-wait passes pull_request_read, a lead watch and an unwatch, and fails any watch-pr or gh pr run', () => {
   const url = 'https://github.com/o/r/pull/7';
   const calls = [
