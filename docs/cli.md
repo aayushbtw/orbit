@@ -15,7 +15,7 @@ orbit setup
 
 A normal install needs no other step. You edit no instructions file by hand, Orbit reads no `ORBIT.md`, and your repository needs no changes. Orbit runs with its [project defaults](usage.md#project-defaults) until you [initialize a project](#initialize-a-project).
 
-When `orbit setup` or `orbit install` runs in a T3 terminal, it calls T3's `orchestrator_capabilities` once through T3's ACP bridge (`T3_ACP_MCP_NODE`) before the host picker opens. The picker preselects each host that has an enabled T3 provider instance, matched by driver kind:
+When `orbit setup` or `orbit install` runs in a T3 terminal, it calls T3's `orchestrator_capabilities` once through T3's ACP bridge (`T3_ACP_MCP_NODE`) before the host picker opens. The picker preselects your saved hosts plus each host with an enabled T3 provider instance, matched by driver kind. A host T3 does not report, such as `agents`, falls back to disk detection:
 
 | T3 driver kind | Host |
 | --- | --- |
@@ -112,7 +112,7 @@ orbit profile delete rigor
 This step is optional. Run `orbit init` inside a repository only when the project needs one of these:
 
 - A custom Check command, with `--check <command>`.
-- A landing mode other than the default, with `--land pr` or `--land main`.
+- The landing mode, with `--land pr` or `--land main`.
 - Project model overrides, with `--config`, which scaffolds `.orbit/config.json`.
 
 `orbit init` writes a `## Workflow` block to `AGENTS.md` from detected build and test scripts:
@@ -126,9 +126,9 @@ Pass `--force` to overwrite existing config, or `--yes` to skip confirmation. `/
 ## Troubleshoot
 
 - **Orbit skills are missing in a new thread.** Run `orbit doctor`. If it reports drift, run `orbit doctor --fix` or `orbit hosts sync`, then start a new thread.
-- **A host is not preselected.** Its provider instance is disabled in T3, or setup ran outside T3. Pass `--host <id>` to register it.
-- **A provider reports a sign-in error.** Sign in through T3 or the provider. Orbit handles no authentication.
-- **A host reports as `stale`.** A legacy plugin install exists. Run the uninstall command that `orbit doctor` or `orbit hosts` prints.
+- **A host is not preselected.** Its T3 provider instance is disabled, or (outside T3) it is not saved or installed on disk. Pass `--host <id>` to register it.
+- **A provider reports a sign-in error.** Sign in through T3 or the provider.
+- **A host reports as `stale`.** Run `orbit doctor --fix`. If the detail names a legacy plugin, run the uninstall command it prints.
 
 ## Build from source
 
