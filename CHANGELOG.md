@@ -4,6 +4,10 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.5
+
+- Document in `plugin/docs/harness/t3-code.md` how a lead settles idle `thread:subagent:*` threads its own subagent tool left unsettled after it abandoned or interrupted them. T3 accepts those ids in `t3_thread_organize`.
+
 ## 0.88.4
 
 - `orbit models set` and the interactive `orbit models` editor print a note to stderr when the project's `.orbit/config.json` or `AGENTS.md` Models table overrides the task you just wrote to your user profile. The note names the file and its value. `--json` and `--project` print no note. The code is in `projectShadows` in `cli/src/config.ts` and in `cli/src/cli.ts`. Fixes #162.
