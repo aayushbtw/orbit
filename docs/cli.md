@@ -11,7 +11,22 @@ npm install -g @aayushbtw/orbit
 orbit setup
 ```
 
-`orbit setup` stages the plugin bundle under `~/.config/orbit/releases/<version>/plugin`, points `~/.config/orbit/current` to it, registers Orbit skills with your selected T3 providers, and syncs live T3 model capabilities when run inside T3.
+`orbit setup` stages the plugin bundle under `~/.config/orbit/releases/<version>/plugin` and points `~/.config/orbit/current` to it. It then registers Orbit with each host you pick, as [Register T3 providers](#register-t3-providers) describes. After setup, open a new T3 thread and run `/start <goal>`.
+
+A normal install needs no other step. You edit no instructions file by hand, Orbit reads no `ORBIT.md`, and your repository needs no changes. Orbit runs with its [project defaults](usage.md#project-defaults) until you [initialize a project](#initialize-a-project).
+
+When `orbit setup` or `orbit install` runs in a T3 terminal, it calls T3's `orchestrator_capabilities` once through T3's ACP bridge (`T3_ACP_MCP_NODE`) before the host picker opens. The picker preselects each host that has an enabled T3 provider instance, matched by driver kind:
+
+| T3 driver kind | Host |
+| --- | --- |
+| `antigravity` | `antigravity` |
+| `codex` | `codex` |
+| `claudeAgent` | `claude` |
+| `grok` | `grok` |
+
+The `agents` host has no T3 driver, so setup detects it on disk only. The picker hints list each provider instance id as enabled or disabled. The call checks availability only and never authenticates you. Sign-in stays with T3 or the provider. The same response fills the model capability cache that `orbit models sync` writes.
+
+Outside T3, or when the bridge call fails, setup preselects your saved host choices and the hosts it detects on disk. `--host <id>`, `--all`, and `--yes` work the same in both cases.
 
 Every host registration points to `~/.config/orbit/current`, so upgrades and rollbacks never rewrite provider configs. Use these lifecycle commands to manage releases:
 
@@ -94,13 +109,26 @@ orbit profile delete rigor
 
 ## Initialize a project
 
-Run `orbit init` inside a repository to add a `## Workflow` block to `AGENTS.md` from detected build and test scripts, and optionally scaffold `.orbit/config.json`:
+This step is optional. Run `orbit init` inside a repository only when the project needs one of these:
+
+- A custom Check command, with `--check <command>`.
+- A landing mode other than the default, with `--land pr` or `--land main`.
+- Project model overrides, with `--config`, which scaffolds `.orbit/config.json`.
+
+`orbit init` writes a `## Workflow` block to `AGENTS.md` from detected build and test scripts:
 
 ```bash
 orbit init --land pr --config
 ```
 
-Pass `--check <command>` to set a custom Check command, `--force` to overwrite existing config, or `--yes` to skip confirmation.
+Pass `--force` to overwrite existing config, or `--yes` to skip confirmation. `/setup` in a T3 thread can also generate the block.
+
+## Troubleshoot
+
+- **Orbit skills are missing in a new thread.** Run `orbit doctor`. If it reports drift, run `orbit doctor --fix` or `orbit hosts sync`, then start a new thread.
+- **A host is not preselected.** Its provider instance is disabled in T3, or setup ran outside T3. Pass `--host <id>` to register it.
+- **A provider reports a sign-in error.** Sign in through T3 or the provider. Orbit handles no authentication.
+- **A host reports as `stale`.** A legacy plugin install exists. Run the uninstall command that `orbit doctor` or `orbit hosts` prints.
 
 ## Build from source
 

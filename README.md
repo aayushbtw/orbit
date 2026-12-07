@@ -24,20 +24,28 @@ Orbit coordinates the lead agent and its helpers through T3 Code:
 
 Orbit runs only in [T3 Code](https://t3.codes). T3 supplies the lead, providers, delegation, worktrees, and PR, CI, and issue tools. You need `git` and Node.js 22.12 or later. The default `Check` also needs [Vite+](https://viteplus.dev) unless your `AGENTS.md` sets a different command.
 
-Install the standalone CLI globally, then run setup, model configuration, and diagnostics:
+Install the CLI globally, then run setup:
 
 ```bash
 npm install -g @aayushbtw/orbit
 orbit setup
-orbit models
-orbit doctor
 ```
 
+Then open a new T3 thread and run `/start <goal>`.
+
+Nothing else is required. You edit no instructions file by hand, Orbit reads no `ORBIT.md`, and your repository needs no changes. Without project configuration, Orbit uses its [project defaults](docs/usage.md#project-defaults).
+
+`orbit setup` stages the bundle at `~/.config/orbit/releases/<version>/plugin` and points `~/.config/orbit/current` at it. It registers that `current` path with each host you pick, as Orbit's skills plus a marked rules block in the host's instructions file. `orbit update` and `orbit use` swap only `current`, so they never rewrite host config. Run `orbit update` to move to a newer release.
+
+In a T3 terminal, setup preselects each host that has an enabled T3 provider. This preselection shows only which providers are available. Sign-in stays with T3 or the provider. [Install and upgrade](docs/cli.md#install-and-upgrade) covers the fallback outside T3.
+
+These steps are optional:
+
+- `orbit models` sets which model runs each task.
+- `orbit doctor` checks the install, and `orbit doctor --fix` repairs drift.
+- `/setup` in a T3 thread checks the install and picks providers for cross-family review. It changes nothing without your approval.
+
 To test an unpublished build, [build the package from source](docs/cli.md#build-from-source).
-
-`orbit setup` stages the bundle at `~/.config/orbit/current` and registers its skills directory and instructions block with each detected T3 provider. See [Orbit CLI](docs/cli.md) for scriptable commands and model routing.
-
-Next, open a new T3 thread and run `/setup`. It checks local tools, the install, and your repository, and asks which providers to use for review. It changes nothing without your approval. Run `orbit update` to move to a newer release.
 
 ## Use orbit
 
@@ -58,7 +66,15 @@ Every task ends with a short reply that names anything skipped, failed, or left 
 
 ## Make it fit a project
 
-By default, Orbit uses [Vite+](https://viteplus.dev), one worktree per change, and a fast-forward onto `main` with no PR. Add a `## Workflow` block to your `AGENTS.md` with only what differs:
+Project configuration is optional. By default, Orbit uses [Vite+](https://viteplus.dev), one worktree per change, and a fast-forward onto `main` with no PR. Configure a project only when it differs.
+
+Run `orbit init` in the repository to set any of these:
+
+- A custom Check command, with `--check <command>`.
+- The landing mode, with `--land pr` or `--land main`.
+- Project model overrides, with `--config`, which creates `.orbit/config.json`.
+
+`orbit init` writes a `## Workflow` block into `AGENTS.md`. You can also write the block yourself, with only what differs:
 
 ```md
 ## Workflow
@@ -68,7 +84,7 @@ By default, Orbit uses [Vite+](https://viteplus.dev), one worktree per change, a
 - Review also checks: `docs/architecture.md`.
 ```
 
-See [project defaults](docs/usage.md#project-defaults) and [Make orbit fit your project](docs/guide/08-make-it-fit.md).
+See [project defaults](docs/usage.md#project-defaults), [Initialize a project](docs/cli.md#initialize-a-project), and [Make orbit fit your project](docs/guide/08-make-it-fit.md).
 
 ## Credits
 
