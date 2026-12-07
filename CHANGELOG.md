@@ -4,6 +4,11 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.4
+
+- `orbit models set` and the interactive `orbit models` editor print a note to stderr when the project's `.orbit/config.json` or `AGENTS.md` Models table overrides the task you just wrote to your user profile. The note names the file and its value. `--json` and `--project` print no note. The code is in `projectShadows` in `cli/src/config.ts` and in `cli/src/cli.ts`. Fixes #162.
+- Drop the `### Models` section from orbit's own `AGENTS.md`. Its one row set `other-family` to `inherit`, which `cli/src/config.ts` already uses as the default, so the row only overrode the user's roster.
+
 ## 0.88.3
 
 - Move Shipping's diff review from `advisor` to `judgment` in `CANONICAL_TASKS` in `cli/src/config.ts`, which `orbit models list --json` shows, and name the `judgment` model at that step in `plugin/rules.md`, to match `plugin/skills/playbook/playbooks/shipping.md`. Fixes #163.
