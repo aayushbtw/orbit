@@ -1,96 +1,61 @@
 # Understand code before you change it
 
-Every tool on this page reads and never edits. Pick one by the question you have: how the code works, why it looks the way it does, where you left off, or what happened in this chat while you were away.
+Every tool on this page reads and never edits. Pick one by the question you need answered.
 
-## Ask a question through /start
+## Ask a question through `/start`
 
-You don't need a special command to ask about code. Give `/start` a question, and it picks the `investigate` flow.
+Give `/start` a question to run the read-only `investigate` flow.
 
 ```text
 /start how does a job get from the queue to a worker, and what happens when the worker crashes mid-job?
 ```
 
-The `investigate` flow is read-only. It makes no commit and opens no PR. It traces the code the question is about, and also routes through `/why` when the question is about motivation. The answer comes back in five sections, and Claude drops any that don't apply:
+`investigate` makes no commits and opens no PRs. It returns Overview, Key Concepts, How It Works, Where Things Live, and Gotchas, and it drops any section that does not apply. Option comparisons return a recommendation and a tradeoffs table instead.
 
-- Overview
-- Key Concepts
-- How It Works
-- Where Things Live
-- Gotchas
+You can also ask "are we sure?" questions. The lead gives its judgment with reasons and pushes back when the premise is wrong. Because `investigate` edits nothing, you can run it on any branch. Start a separate `/start <goal>` if the answer calls for a change.
 
-A question that asks you to choose between options gets a recommendation with a tradeoffs table instead.
+## Learn how a subsystem works with `/how`
 
-```text
-/start should the rate limiter live in the API gateway or in each service? compare both for this repo.
-```
-
-Because the flow edits nothing, you can run it on any branch, at any time, even in the middle of other work. If the answer shows that a change is needed, Claude hands back to you instead of starting the change. Start that change as its own task with `/start <goal>`.
-
-### Ask "are we sure?"
-
-The investigation flow also takes a doubt as its question. For an "are we sure?" question, the reply gives Claude's real judgment with its reasons, and it pushes back when the premise is wrong.
-
-```text
-/start are we sure the session cache is cleared when a user changes their password?
-```
-
-Ask this kind of question before a risky change, not after. A wrong premise found here costs one reply. Found after the change, it costs a revert.
-
-## Learn how a subsystem works with /how
-
-`/how` explains how a part of the codebase works at the level a senior engineer needs when they join a new subsystem. It aims for a working model, not a line-by-line tour.
+`/how` builds a working model of a subsystem rather than a line-by-line tour.
 
 ```text
 /how the plugin loader
 ```
 
-`/how` spawns one read-only explainer that explores and writes the answer in a single pass. It doesn't edit files, and Claude checks `git status` after it returns. The bulk reading stays in that subagent, so your session gets the finished explanation instead of every file.
+It spawns one read-only explainer so bulk file reads stay out of your session, and the lead checks `git status` after it returns. The lead also runs `/how` on its own when your question matches it.
 
-You don't always have to type it. Claude runs `/how` on its own when your question matches it.
+## Learn why code is the way it is with `/why`
 
-## Learn why code is the way it is with /why
-
-`/how` tells you what the code does. `/why` tells you what forces gave it that shape. Use it for a strange threshold, a defensive check, a design that looks wrong, or a regression with a history.
+`/why` explains a threshold, defensive check, or regression from the record rather than the code alone.
 
 ```text
 /why the 45 second timeout in src/sync/client.ts
 ```
 
-`/why` answers from the record, not the code. It reads the commits and PR discussions that introduced the target and each later change, and other sources, such as a connected tracker or chat, when that trail is thin.
+It reads the commits and PR discussions that introduced and changed the code, plus connected trackers or chat when that trail is thin. The reply cites what authors wrote, marks inferences as inferences, and states what the record does not answer.
 
-The answer cites what the authors wrote, marks Claude's own inferences as inferences, and says what the record does not answer.
+## Find where you left off with `/recall`
 
-## Find where you left off with /recall
-
-`/recall` is about your work, not the code. It rebuilds where you left off across your recent chats in this project, before you start or resume.
+`/recall` rebuilds your recent context in this project before you start or resume work.
 
 ```text
 /recall the billing webhook retries
 ```
 
-By default it looks at the last 7 days of chats in the current project, and it states that scope back to you before it searches. Subagents read the matching chats, so the raw transcripts stay out of your session. When the topic names a feature, file or bug, it also starts one investigator per source, such as git history, the issue tracker and error tracking, and asks what has been tried, what got reverted, and what users still report. It then checks each PR, branch and ticket it found against live `git` and `gh` state.
+By default it covers the last 7 days of T3 threads in the active project and states that scope before searching. Subagents read thread activity with `t3_thread_list` and `t3_thread_read`, so raw logs stay out of your session. Orbit falls back to local transcripts only when those tools are absent.
 
-You get a short brief. It has a capsule of where things stand, one line per thread with a status tag such as `[open PR #N]` or `[reverted #N]`, the recurring problems, and the single best next move. `/recall` runs only when you type it.
+When the topic names a feature, file, or bug, `/recall` also searches git history, issue trackers, and error tracking in parallel. It then verifies every PR, branch, and ticket against live `git` state and T3's PR and issue tools. The reply gives a short capsule, one tagged line per thread such as `[open PR #N]` or `[reverted #N]`, recurring problems, and one next move. `/recall` runs only when you type it.
 
-## Catch up on this chat with /ketchup
+## Catch up on this chat with `/ketchup`
 
-`/ketchup` covers a smaller window. It tells you what changed in the current chat since the last message you wrote. Use it after a long autonomous stretch, or when you come back to a chat and the scrollback is too long to read.
+`/ketchup` summarizes what changed in the current chat since your last message.
 
 ```text
 /ketchup
 ```
 
-It opens with one sentence that names what waits on you, or says that nothing does. Then it sums up what happened in plain words, with screenshots or small diagrams when a picture explains the change better. Last comes each call only you can make, with Claude's pick, the evidence behind it, and the risk. The turn is read-only, so it changes no code and posts nothing. Like `/recall`, it runs only when you type it.
+It opens with what waits on you, summarizes the work with screenshots or small diagrams when helpful, and lists decisions only you can make with the lead's pick, evidence, and risk. It is read-only and runs only when you type it.
 
-## Pick the right one
-
-Each tool answers a different question:
-
-- "How does this work?" or "Should we do X or Y?" Use `/start <question>`, or `/how <subsystem>` when you want the explanation alone.
-- "Why is it like this?" Use `/why <code or decision>`.
-- "Where did I leave off on this topic?" Use `/recall [topic]`.
-- "What happened in this chat while I was away?" Use `/ketchup`.
-
-To resume one specific paused chat, use `/session-pickup` instead of `/recall`. See [Stop cleanly, pick up later](./06-hands-off.md#stop-cleanly-pick-up-later). For the full table, see [Understand code](../usage.md#understand-code) in the usage reference.
+To resume one specific paused chat, use `/session-pickup` instead of `/recall` ([Stop cleanly, pick up later](./06-hands-off.md#stop-cleanly-pick-up-later)). For the full table, see [Understand code](../usage.md#understand-code).
 
 Next: [Design before code](./03-design-first.md)

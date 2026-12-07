@@ -1,62 +1,44 @@
 # Start a task
 
-Almost every piece of work in orbit begins with one command, `/start`, followed by what you want. Claude reads the goal, picks one of orbit's flows for it, writes that flow's steps as a todo list, and works through the list.
+Work in orbit begins with `/start` followed by your goal. The lead picks a flow, writes its steps as a todo list, and works through that list.
 
 ## Give the goal, not the steps
 
-Describe the outcome you want and anything you already know. Leave the order of work to Claude.
+Describe the outcome you want and any clues you have. Leave the step order to the lead.
 
 ```text
 /start after login, users land on /home instead of the page they came from. the original URL is in the `next` query param.
 ```
 
-That prompt names a symptom and a clue. It doesn't say "read the auth code, add logging, then patch the redirect". Orbit's flows already hold the order of steps, plus gates such as a fresh worktree and a delegate for each unit of code. A bug fix, for example, reproduces the bug before anyone writes a fix. If you list the steps yourself, you trade that order for one you made up on the spot.
+Orbit's flows already set the step order and gates, such as a fresh worktree and a delegate for each unit of code. A bug fix reproduces the failure before anyone writes a fix. The lead asks a question only when the goal itself is unclear.
 
-The goal can be short. It only needs to be clear enough to act on. Claude asks you a question only when the goal itself is unclear.
+## The lead picks the flow
 
-```text
-/start add a --json flag to the export command so scripts can read its output
-```
+`/start` routes your goal to the playbook that matches the work.
 
-## Claude picks the flow
-
-The first thing `/start` does is sort the goal by what you ask for. Each kind of ask has its own playbook, because a question, a defect, and a slow endpoint need different work. A question needs evidence and no edits. A defect needs a reproduction before a fix. A slow path needs a baseline number before any change.
-
-| You ask for | Flow | It ends with |
+| You ask for | Flow | Result |
 | --- | --- | --- |
 | An answer to a question | `investigate` | A cited answer. Nothing changes. |
 | A fix for something broken | `bug` | A shipped fix |
 | New or changed behavior | `feature` | A shipped change |
 | A new structure with the same behavior | `refactor` | A shipped change |
-| A measured slowness, fixed once | `perf` | A shipped change, measured against a baseline |
-| One metric moved toward a target over many rounds | `hillclimb` | One commit per accepted win |
-| A call between designs | `prototype` | A recommendation and a throwaway sketch. Nothing ships. |
-| Large or cross-cutting work, "run this whole project", work you step away from, or work no flow fits | `/figure-it-out` | Phases it designs itself, with a decision log |
+| A measured slowness, fixed once | `perf` | A shipped change measured against a baseline |
+| One metric moved toward a target over rounds | `hillclimb` | One commit per accepted win |
+| A call between designs | `prototype` | A recommendation and throwaway sketch. Nothing ships. |
+| Large, cross-cutting, or hands-off work no narrow flow fits | `/figure-it-out` | Self-designed phases with a decision log |
 | "autopilot this queue" | `autopilot-full` | Each item merged by its own owner |
-| "build the stack, I'll land it" | `autopilot-stack` | Verified PRs that you land |
-| A plan for work across phases or PRs | `multi-phase-plan` | A plan that waits for your go |
-| "babysit this", "get it green" or "check on PR 42" | `babysit` | A merge-ready PR. It never merges. |
-| Landing a green stack | `/ship` | The verified PRs, landed |
+| "build the stack, I'll land it" | `autopilot-stack` | Verified PRs for you to land |
+| A plan across phases or stacked PRs | `multi-phase-plan` | A plan waiting for your go |
+| "babysit this", "get it green", or "check on PR 42" | `babysit` | A merge-ready PR. It never merges. |
+| Landing a green stack | `/ship` | Verified PRs landed bottom-up |
 
-[Work while you're away](./06-hands-off.md) covers the autopilot flows and figure-it-out. [Prove it works, then ship](./05-prove-and-ship.md) covers Babysit and Shipping.
-
-```text
-/start rename UserRecord to Account across the server package. no behavior change.
-```
-
-```text
-/start the search endpoint takes 900 ms on a cold cache. get it under 300.
-```
-
-The first is a `refactor`. The second is a `perf` task, because it names a slowness and a number to beat.
+[Work while you're away](./06-hands-off.md) covers autopilot and `/figure-it-out`. [Prove it works, then ship](./05-prove-and-ship.md) covers Babysit and Shipping.
 
 ## The todo list is the playbook
 
-Once the flow is picked, Claude loads its playbook and opens a todo list. The first items are the playbook's steps and gates, copied in word for word. Task-specific items come after them.
+After picking a flow, the lead opens a todo list in the host's task list. The first items are the playbook's steps and gates, copied verbatim, followed by task-specific items. Without a native task tool, the lead tracks the list internally and prints a checklist in chat only when the goal holds two or more separate tasks.
 
-The list lives in the session's native task tool, Claude's task panel, so you see it there. When the session has no native task tool, Claude tracks this list itself and never prints it. When your goal holds two or more separate tasks, such as several fixes, the reply shows only those tasks and their state, such as `[x] Fix the login redirect` and `[ ] Add the logout button`. A single task, including building and landing one change, gets no list, only a line of progress in the reply.
-
-The list exists so you can see the whole run before it starts, and so no step disappears quietly. Claude may decide a step doesn't apply. That step stays in the list with a one-line `skip: <reason>`, where you can read it in the task tool and disagree. Here is a shortened example for a small bug fix:
+Skipped steps stay in the list as `skip: <reason>`. Steps you waive (`no subagents`, `skip e2e`, `no commit`, `just testing`, or `quick check`) stay as `skip: user waived`. Both `just testing` and `quick check` waive the commit, the PR, and shipping.
 
 ```text
 [x] Worktree gate
@@ -69,10 +51,6 @@ The list exists so you can see the whole run before it starts, and so no step di
 [ ] 6. Run Opening a PR
 ```
 
-You can waive steps yourself. A step you rule out, such as "no subagents", "skip e2e" or "no commit", stays in the list as `skip: user waived`. "Just testing" or "quick check" waives the commit, the PR and shipping. Brainstorming or iterating on UI you may not keep routes to `prototype`, so it skips the full build.
-
-For a change, the list continues past the flow's own steps. Opening a PR comes next. Then, unless you opted out, Babysit and Shipping. A `prototype` is the exception. It is throwaway, so it ends at its reply.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/docs-dark.svg">
   <img alt="Three swimlanes for you, the lead and subagents. You name the goal with /start. The lead picks the flow, a question stops at its answer, and a change gets a worktree off origin/&lt;trunk&gt; and reads the project guidance. For each unit, poteto-agent writes it, the lead reads and runs it, and gitops commits it. Then come interrogate on a contested design, deslop, comment-sicko and the PR or branch. If you said don't ship, the task stops and tells you to run /ship. Otherwise Babysit drives a PR to merge-ready under Land pr and a fresh verifier runs the change. On PASS, gitops lands it. On FAIL, nothing lands and the reply carries a repro. Dashed boxes run only when they apply." src="../diagrams/docs-light.svg">
@@ -80,37 +58,20 @@ For a change, the list continues past the flow's own steps. Opening a PR comes n
 
 ## A change ships by default
 
-A change task doesn't stop at a branch for you to merge. It ships. Before anything lands, Shipping spawns a fresh verifier, an agent that did not write the code, to run the change the way a user would. Only a `PASS` or `PASS+NOTES` verdict lands. Green CI and an approving bot review don't count as a verdict, because neither one runs the change.
+Every change flow runs Opening a PR, then Babysit and Shipping. A `prototype` is throwaway and ends at its reply. Before anything lands, Shipping spawns a fresh verifier to run the change as a user would. Only a `PASS` or `PASS+NOTES` verdict lands. Green CI and bot approvals do not replace a verdict.
 
-The verifier has to be a different agent because an author checks what it meant to build, not what it built. With that check in place, there is no reason to hand you a branch and ask you to merge it by hand.
+To land the change yourself, add "don't ship" or "I'll land it" to your goal. The flow stops at Opening a PR and returns the PR link, or under `Land: main` the worktree path and branch. Orbit resolves `<trunk>` from `Trunk:` in your Workflow block, then `origin/HEAD`, then `main`. Run `/ship` when you are ready, and the verifier runs first. [Make orbit fit your project](./08-make-it-fit.md) explains the `Land` setting.
 
-To keep the change but land it yourself, put "don't ship" or "I'll land it" in the goal:
+## Read the reply and steer
 
-```text
-/start add a --dry-run flag to the cleanup script. I'll land it.
-```
+Every task ends with a short reply that states what happened and links the PR or landed commit. It also lists anything not done, skipped, failed, run on a fallback, or left behind. Planned steps go in the PR body, not the reply.
 
-The flow stays the same and stops at Opening a PR. You get the PR link, or under Land `main` the worktree path and branch. Run `/ship` when you're ready, and the same verifier runs first. [Make orbit fit your project](./08-make-it-fit.md) explains the Land line that picks between `pr` and `main`.
-
-## Read the reply
-
-Every task ends with a short reply in plain sentences. It says what the task did and links the PR or the landed commit. It also names each part that did not go to plan: a part of the goal not done, a skipped step, a check that failed or ran on a fallback, and anything left behind, such as a worktree or an open PR. When nothing went wrong, the reply leaves that part out. The steps that ran as planned go in the PR body, not the reply.
-
-When something waits on you, the reply names the command. After "don't ship", run `/ship` to verify and land. After a pause, open a new session and run `/session-pickup`.
-
-## Steer a task in progress
-
-Claude stays in the current todo list until it ends. Two short phrases move it:
-
-- "continue" or "do it" resumes the list where it stopped.
-- "new task" drops the current list and starts a fresh one for your next goal.
+The lead stays in the current todo list until it ends. Say "continue" or "do it" to resume the list. Say "new task" to drop the current list and start a fresh one.
 
 ```text
 new task. find out why the nightly export job skips accounts created after midnight UTC.
 ```
 
-Without "new task", Claude reads your message against the list it is already running. The phrase makes the switch explicit, so a question about something else doesn't turn into the next step of an unrelated feature.
-
-For the full command list, see [Every command](../usage.md#every-command) in the usage reference.
+For the full command list, see [Every command](../usage.md#every-command).
 
 Next: [Understand code before you change it](./02-understand-code.md)
