@@ -4,6 +4,13 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.89.2
+
+- `orbit models` merges `.orbit/config.json`, the AGENTS.md Models table and the user profile cell by cell for work types as well as roles. A blank Model or Use for cell on an AGENTS.md work-type row, or on a JSON `tasks` key that names a work type, now falls through to the next layer instead of becoming `inherit` or the work type's name. Each cell's `targetSource` and `effortSource` name the layer that supplied it.
+- Escalation travels with its cell. A Model cell's and an Effort cell's `after <n> failed tries` each keep their own n and come from the layer whose cell won, so one layer's Effort escalation no longer erases another layer's Model escalation. A cell that holds only an escalation counts as set, so `orbit models set code x/y --escalate 2:effort=high` still asks for `high` at try 2. `escalate` in `config.json` is now saved per cell (`{ model, effort }`); the older one-rule form still loads.
+- `onAllFailed` travels with the Model cell: it comes from the layer whose Model won (its own `onAllFailed`, else the policy its `other-family` verifier Model implies), so an AGENTS.md `other-family, inherit` no longer makes a provider verifier from `.orbit/config.json` fall back to native.
+- Add `cli/test/models-merge.oracle.test.ts`, a `@tanstack/oracles` oracle for `getEffectiveAssignments` (per-cell precedence, source, escalation, row order, no throw, row extras, loaded files).
+
 ## 0.89.1
 
 - The Orbit CLI publishes to npm as `@aayushbtw/orbit` from `.github/workflows/release.yml` through npm trusted publishing. `npm install -g @aayushbtw/orbit` and `orbit update` now find releases.
