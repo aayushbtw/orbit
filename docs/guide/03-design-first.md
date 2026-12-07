@@ -49,7 +49,7 @@ Arena also runs inside `/architect` for large or contested designs and in the fe
 /swarm run the e2e suite at each of the last 6 commits on main. one worker per commit. report which commits fail.
 ```
 
-Before spawning, swarm declares what done means and picks a shape. Partition gives each worker its own slice. Race sends identical briefs with `first pass`, `rank all`, or `best-of` declared up front. Mix combines both. Workers run on `code` in their own worktrees and report `PASS`, `ISSUES`, or `BLOCKED` with evidence. Missing commits or methods trigger one respawn, then a recorded gap.
+Before spawning, swarm declares what done means and picks a shape. Partition gives each worker its own slice. Race sends identical briefs with `first pass`, `rank all`, or `best-of` declared up front. Mix combines both. Workers run on `code` and report `PASS`, `ISSUES`, or `BLOCKED` with evidence. Workers that write run in their own worktrees, while read-only workers run as foreground subagents sharing your checkout. Missing commits or methods trigger one respawn, then a recorded gap.
 
 ## Invite a hostile review with `/interrogate`
 

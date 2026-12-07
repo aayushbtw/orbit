@@ -82,7 +82,7 @@ Shipping verifies each PR, then walks up from the lowest unmerged PR and stops a
   <img alt="A stack of four PRs, PR 1 at the bottom. PR 1 passed and PR 2 passed with notes, so they form the run and land bottom-up, with PR 2 as the ceiling. PR 3 failed. PR 4 passed but waits, because it needs PR 3 under it." src="../diagrams/guide-stack-light.svg">
 </picture>
 
-Before trusting an older verdict after a rebase, Shipping compares `git patch-id` at the verdict SHA with the current head. It then merges bottom-up with `--squash` unless your `Land` line sets another method. After each merge, it reads the PR back to confirm the PR merged rather than queued. Under Land `main`, gitops rebases each branch onto `origin/<trunk>`, runs `Check`, and pushes `HEAD:<trunk>` one branch at a time with no force-push. Once a branch lands, Shipping removes the verifier and owner worktrees and any fully landed branches. Dirty worktrees stay intact, and the reply names them.
+Before trusting an older verdict after a rebase, Shipping compares `git patch-id` at the verdict SHA with the current head. It then merges bottom-up through `pull_request_merge` with method `squash` unless your `Land` line sets another method. After each merge, it reads the PR back to confirm the PR merged rather than queued. Under Land `main`, gitops rebases each branch onto `origin/<trunk>`, runs `Check`, and pushes `HEAD:<trunk>` one branch at a time with no force-push. Once a branch lands, Shipping removes the verifier and owner worktrees and any fully landed branches. Dirty worktrees stay intact, and the reply names them.
 
 ## Land later with /ship
 

@@ -13,8 +13,8 @@ A coding agent often stops once code compiles. Orbit uses T3 threads, providers,
 
 Orbit coordinates the lead agent and its helpers through T3 Code:
 
-- Any enabled T3 provider can lead the thread. The `orbit` CLI registers Orbit's skills directory and adds a marked rules block to each provider's instructions file. To switch providers mid-task, run `/pause-safely`, switch models, and run `/session-pickup` in a new thread.
-- Work that needs an isolated checkout runs in a child thread with its own worktree. This covers parallel units, review adversaries, cross-family panel seats, autopilot build rounds, and the verifier. Helpers that share your checkout stay nested in the current thread.
+- Any enabled T3 provider can lead the thread. The `orbit` CLI registers Orbit's skills directory and adds a marked rules block to each provider's instructions file. To switch providers mid-task, run `/pause-safely`, switch models, and run `/session-pickup`.
+- Work that needs an isolated checkout runs in a child thread with its own worktree. This covers parallel units, review adversaries, autopilot build rounds, and the verifier. Read-only cross-family panel seats run in a child thread with shared isolation, and helpers on your provider that share your checkout stay nested in the current thread.
 - Review panels and the verifier can run on a second model family, such as Codex or Grok. Orbit uses only the providers you configure.
 - Before a change lands, a verifier that did not write the code runs it like a user. It returns `PASS`, `PASS+NOTES`, `FAIL`, or `BLOCKED`. Only a pass lands, and green CI alone does not count.
 - Orbit monitors open PRs with T3 PR watching, so the thread wakes when checks finish or reviews arrive.
