@@ -1,43 +1,67 @@
 name: release
 
 on:
-  push:
-    branches: [main]
-    paths: [cli/package.json]
   workflow_dispatch:
-
-permissions:
-  contents: read
-  id-token: write
 
 concurrency:
   group: release
   cancel-in-progress: false
 
+permissions:
+  # gh release create pushes the tag.
+  contents: write
+  # npm trusted publishing exchanges this token for a short-lived publish token.
+  id-token: write
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: cli
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Find what is unreleased
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./cli/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          status="$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/@aayushbtw%2forbit/$version")"
+          case "$status" in
+            200) echo "published=true" >> "$GITHUB_OUTPUT" ;;
+            404) ;;
+            *) echo "npm registry returned $status for @aayushbtw/orbit@$version"; exit 1 ;;
+          esac
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Read the notes from CHANGELOG.md
+        if: steps.version.outputs.released != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / && found { exit } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q . "$RUNNER_TEMP/notes.md"; then
+            echo "CHANGELOG.md has no \"## $VERSION\" section"
+            exit 1
+          fi
       # Trusted publishing needs npm >= 11.5.1, which Node 24 bundles.
       - uses: actions/setup-node@v5
+        if: steps.version.outputs.published != 'true'
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Skip if already published
-        id: check
-        run: |
-          name=$(node -p "require('./package.json').name")
-          version=$(node -p "require('./package.json').version")
-          if npm view "$name@$version" version >/dev/null 2>&1; then
-            echo "$name@$version is already on npm"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.check.outputs.skip != 'true'
+      - if: steps.version.outputs.published != 'true'
+        working-directory: cli
         run: npm ci && npm run check && npm run build && npm test
-      - if: steps.check.outputs.skip != 'true'
+      - if: steps.version.outputs.published != 'true'
+        working-directory: cli
         run: npm publish --access public
+      - name: Tag and create the GitHub Release
+        if: steps.version.outputs.released != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
