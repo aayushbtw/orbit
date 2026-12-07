@@ -95,6 +95,6 @@ Orbit started as [pstack](https://github.com/cursor/plugins/tree/main/pstack) by
 Use these workflows when developing Orbit itself:
 
 - Link a local checkout with `orbit link ~/Projects/orbit`.
-- Run the `Check` command in `AGENTS.md`. On every push, CI also runs the worktree audit, diagram drift, link, reference, provider-name, T3 grader, and version tests in `tests/`.
+- Run the `Check` command in `AGENTS.md`. On every push, CI also runs the worktree audit, diagram drift, link, reference, provider-name, T3 grader, and changeset tests in `tests/`.
 - Update vendored skills listed in `skills.json` with `/update-skills [name]`.
-- Bump `version` in `plugin/manifest.json`, `cli/package.json`, and `cli/package-lock.json`, and add a matching `CHANGELOG.md` entry in every release PR.
+- Add a changeset for each user-facing change, and release with Changesets, as [docs/releases.md](docs/releases.md) describes.

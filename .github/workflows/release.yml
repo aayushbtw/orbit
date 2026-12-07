@@ -1,6 +1,9 @@
 name: release
 
 on:
+  push:
+    branches: [main]
+    paths: [cli/package.json]
   workflow_dispatch:
 
 concurrency:
@@ -37,14 +40,14 @@ jobs:
           if gh release view "v$version" > /dev/null 2>&1; then
             echo "released=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Read the notes from CHANGELOG.md
+      - name: Read the notes from cli/CHANGELOG.md
         if: steps.version.outputs.released != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / && found { exit } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / && found { exit } found' cli/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           if ! grep -q . "$RUNNER_TEMP/notes.md"; then
-            echo "CHANGELOG.md has no \"## $VERSION\" section"
+            echo "cli/CHANGELOG.md has no \"## $VERSION\" section"
             exit 1
           fi
       # Trusted publishing needs npm >= 11.5.1, which Node 24 bundles.

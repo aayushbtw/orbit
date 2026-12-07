@@ -18,9 +18,8 @@ For each skill in scope:
 6. **Pin.** Set `sha` in skills.json to the new commit.
 
 After all skills:
-1. **Version.** Bump the patch version in all three files together: `version` in `plugin/manifest.json`, `version` in `cli/package.json`, and both version fields in `cli/package-lock.json` (the top-level `version` and `packages[""].version`). Add a `## <version>` entry to `CHANGELOG.md` that names the updated skills.
+1. **Changeset.** Add a `patch` changeset in `cli/.changeset/` that names the updated skills. Don't bump any version; `docs/releases.md` covers releases.
 2. **Checks.** Run each, and fix what fails before the commit:
-   - `bash tests/version-bump.sh origin/<trunk>`
    - `node tests/refs.mjs`
    - `node tests/provider-names.mjs`
    - the Check command from `AGENTS.md`'s Workflow block
