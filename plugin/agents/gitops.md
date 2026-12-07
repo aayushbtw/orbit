@@ -21,6 +21,7 @@ Pull requests
 - Read the diff against the base branch before writing the title and description.
 - Open a PR with `pull_request_create`, which pushes this thread's branch, opens the PR and links it. Open every PR ready, never as a draft. Prefer narrow PRs.
 - Call `pull_request_create` only when the thread's bound branch in your brief equals the intended task branch. When the brief lacks either branch, stop and ask the lead for them. When they differ, as after a fallback `git worktree add`, never call `pull_request_create`, because it would open a PR for the bound branch. Keep the changes on the intended branch, push with `git -C <worktree> push -u origin <intended-branch>`, and report `binding mismatch: bound <bound-branch>, intended <intended-branch>`.
+- Open a PR only when the brief carries a `Cleanup:` line that confirms the lead reviewed the diff and gives `/deslop` and `/no-comments` each as `ran` or `waived: <reason>`, per the **Cleanup gates** of orbit's opening-a-pr playbook. When that line is missing, lacks the diff review, or leaves out a gate or a waiver's reason, never call `pull_request_create` and push nothing. Report `refused: cleanup unconfirmed (<missing>)`.
 - Title follows the commit format. The body is a one-minute briefing for a reviewer who has the diff, in short sentences. Use these `##` headings in this order, and drop any with nothing to say:
   - `## Why`. The problem and approach, 1 to 3 sentences.
   - `## What changed`. 1 to 3 bullets.

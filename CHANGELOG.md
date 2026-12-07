@@ -4,6 +4,12 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.2
+
+- Add **Cleanup gates** to `plugin/skills/playbook/playbooks/opening-a-pr.md`. The lead reviews the diff and runs `/deslop` before each gitops commit and `/no-comments` before the open-PR brief, even without a native task tool. Each commit brief carries `Cleanup: reviewed diff; /deslop ran`, and the open-PR brief adds `/no-comments ran`. A skipped gate reads `waived: <reason>`. The Delegate gate and Opening a PR gate in `plugin/skills/playbook/SKILL.md` match. Fixes #164.
+- `plugin/agents/gitops.md` refuses to open a PR, and pushes nothing, when the brief's `Cleanup:` line is missing or incomplete.
+- `tests/t3/opening-a-pr-cleanup.test.mjs` pins the gates and the gitops refusal.
+
 ## 0.88.1
 
 - Make the Worktree gate's `continuationPrompt` in `plugin/docs/harness/t3-code.md` say "If Non-negotiables is not in your context, load orbit's `rules` skill first.", matching `plugin/skills/start/SKILL.md`, so a lead whose history survives the handoff skips the reload.
