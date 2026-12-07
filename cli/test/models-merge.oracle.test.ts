@@ -79,7 +79,6 @@ import { resolveTask } from '../src/resolve.js';
 const AUTHOR = 'Decision by Aayush (GitHub aayushbtw), 2026-12-07';
 const ADVISOR = 'Decision under rules.md by the advisor, 2026-12-07';
 
-// ---------------------------------------------------------------------------
 // Domain terms. The role, panel and default texts are the built-in values of
 // plugin/rules.md (Workflow Defaults, Models) that `orbit models list` shows.
 
@@ -127,7 +126,6 @@ function arenaText(runners: readonly string[], judge: string): string {
   return `runners=[${runners.join(', ')}] judge=${judge}`;
 }
 
-// ---------------------------------------------------------------------------
 // History. A history is three optional layers and whether the project is found
 // from the working directory. Each value carries its layer's name (`orbit/a`,
 // `agents use`, `userx`), so a cell taken from the wrong layer shows. Blank is
@@ -139,57 +137,45 @@ function arenaText(runners: readonly string[], judge: string): string {
 // history goes back through the arbitrary.
 
 interface Esc { value: string; after: number; options?: Opts }
-/** An AGENTS.md cell: its base value and its own `, <value> after <n> failed tries`. */
 interface MdCell { base: string; esc: { value: string; after: number } | null }
 interface MdRow { use: string; model: MdCell; effort: MdCell; alias: boolean }
 type EscOptsKind = 'mode' | 'boost';
 type OptsKind = 'empty' | 'mode' | 'mode-flag';
-/** A JSON Model cell: its base, and its part of the row's escalation (target and options). */
 interface JsonModelCell { base: string; esc: string | null; escOptions: EscOptsKind | null }
 interface JsonEffortCell { base: string; esc: string | null }
-/**
- * A JSON assignment. `form` writes the escalation as one rule at `after`, or as
- * the cell form whose model part is at `after` and effort part at `effortAfter`.
- * `emptyRule` writes an escalation with neither part.
- */
 interface JsonRow {
   use: string; model: JsonModelCell; effort: JsonEffortCell;
-  form: 'rule' | 'cell'; after: number; effortAfter: number; emptyRule: boolean;
+  form: 'rule' | 'cell'; after: number; cellEffortAfter: number; emptyRule: boolean;
   options: OptsKind | null; fallbacks: string[] | null; onAllFailed: Policy | null; alias: boolean;
 }
 type NamedJsonRow = JsonRow & { name: string };
 interface OtherFamilyCell { entries: string[]; inherit: boolean; effort: string }
 interface ArenaCell { runners: string[]; judge: string | null }
-/** `taskKeys` are work types written as `tasks` keys; `bare` omits empty keys, blank targets and the version. */
 interface JsonLayer {
   roles: Record<Role, JsonRow | null>;
   otherFamily: OtherFamilyCell | null;
   interrogate: string[] | null;
   arena: ArenaCell | null;
   workTypes: NamedJsonRow[];
-  taskKeys: NamedJsonRow[];
-  bare: boolean;
+  workTypesAsTaskKeys: NamedJsonRow[];
+  omitEmpty: boolean;
 }
 type ActiveMode = 'named' | 'absent' | 'blank' | 'missing';
-/** `spare` adds an inactive profile; `missing` names a profile that does not exist; `legacyDecoy` adds a models.md that config.json shadows. */
-interface JsonUser extends JsonLayer { form: 'json'; active: ActiveMode; spare: boolean; hosts: string[] | null; legacyDecoy: boolean }
+interface JsonUser extends JsonLayer { form: 'json'; active: ActiveMode; inactiveProfile: boolean; hosts: string[] | null; legacyDecoy: boolean }
 type Header = 'ok' | 'aligned' | 'decoy-first' | 'wrong-header' | 'short-divider' | 'bad-divider' | 'no-header';
 type Ending = 'blank' | 'eof' | 'subsection' | 'heading' | 'short-row' | 'non-kebab' | 'no-lead-pipe' | 'no-trail-pipe';
-/** A Markdown Models table: rows, then how it is written. `ticks` wraps names and plain cells in backticks. */
 interface MdLayer {
   roles: Record<Role, MdRow | null>;
   otherFamily: (OtherFamilyCell & { use: string }) | null;
   interrogate: { use: string; seats: string[]; effort: string } | null;
   arena: (ArenaCell & { use: string; spaced: boolean; effort: string }) | null;
   workTypes: Array<MdRow & { name: string }>;
-  ticks: boolean; wtFirst: boolean; title: boolean; prose: boolean; crlf: boolean;
+  backticks: boolean; wtFirst: boolean; title: boolean; prose: boolean; crlf: boolean;
   header: Header; ending: Ending;
 }
-/** A legacy user file at ~/.config/orbit/models.md or ~/.claude/rules/orbit-models.md. */
 interface MdUser { form: 'models-md' | 'claude-md'; md: MdLayer; claudeDecoy: boolean }
 type UserLayer = JsonUser | MdUser;
 type Placement = 'models' | 'no-workflow' | 'no-models' | 'after-section-end' | 'models-empty-then-sub';
-/** Where AGENTS.md puts its table; `decoyBefore` / `decoyAfter` add Models tables outside `## Workflow`. */
 interface AgentsLayer extends MdLayer { placement: Placement; tight: boolean; decoyBefore: boolean; decoyAfter: boolean }
 interface History { orbit: JsonLayer | null; agents: AgentsLayer | null; user: UserLayer | null; viaCwd: boolean }
 
@@ -236,7 +222,7 @@ const jsonEffortCellArb: fc.Arbitrary<JsonEffortCell> = fc.oneof(
 );
 const jsonRowFields = (t: Layer, role?: Role) => ({
   use: useArb(t), model: jsonModelCellArb(t, role), effort: jsonEffortCellArb,
-  form: fc.constantFrom<'rule' | 'cell'>('rule', 'cell'), after: afterArb, effortAfter: afterArb, emptyRule: weighted([[false, 4], [true, 1]]),
+  form: fc.constantFrom<'rule' | 'cell'>('rule', 'cell'), after: afterArb, cellEffortAfter: afterArb, emptyRule: weighted([[false, 4], [true, 1]]),
   options: rare(fc.constantFrom<OptsKind>('empty', 'mode', 'mode-flag')),
   fallbacks: rare(fc.uniqueArray(fc.constantFrom(`${t}/f`, `${t}/g`), { maxLength: 2 })),
   onAllFailed: rare(fc.constantFrom<Policy>('ask', 'inherit', 'hold')),
@@ -252,8 +238,8 @@ function jsonLayerFields(t: Layer) {
     interrogate: optional(seatsArb(t), 2),
     arena: optional(fc.record({ runners: runnersArb(t), judge: judgeArb(t) }), 2),
     workTypes: namedJsonRows(t, 3),
-    taskKeys: namedJsonRows(t, 2),
-    bare: weighted([[false, 3], [true, 1]]),
+    workTypesAsTaskKeys: namedJsonRows(t, 2),
+    omitEmpty: weighted([[false, 3], [true, 1]]),
   };
 }
 function mdLayerFields(t: Layer) {
@@ -264,7 +250,7 @@ function mdLayerFields(t: Layer) {
     interrogate: optional(fc.record({ use: useArb(t), seats: seatsArb(t), effort: effortOrBlank }), 2),
     arena: optional(fc.record({ use: useArb(t), runners: runnersArb(t), judge: judgeArb(t), spaced: fc.boolean(), effort: effortOrBlank }), 2),
     workTypes: fc.uniqueArray(fc.record({ name: fc.constantFrom(...WORK_TYPES), ...mdRowFields(t) }), { selector: (w) => w.name, maxLength: 3 }),
-    ticks: fc.boolean(),
+    backticks: fc.boolean(),
     wtFirst: fc.boolean(),
     title: weighted([[true, 3], [false, 1]]),
     prose: weighted([[false, 3], [true, 1]]),
@@ -286,7 +272,7 @@ const userArb: fc.Arbitrary<UserLayer> = fc.oneof(
       form: fc.constant<'json'>('json'),
       ...jsonLayerFields('user'),
       active: weighted<ActiveMode>([['named', 6], ['absent', 1], ['blank', 1], ['missing', 1]]),
-      spare: fc.boolean(),
+      inactiveProfile: fc.boolean(),
       hosts: rare(fc.uniqueArray(fc.constantFrom('claude', 'codex'), { maxLength: 2 })),
       legacyDecoy: weighted([[false, 3], [true, 1]]),
     }),
@@ -301,7 +287,6 @@ const historyArb: fc.Arbitrary<History> = fc.record({
   viaCwd: weighted([[false, 5], [true, 1]]),
 });
 
-// ---------------------------------------------------------------------------
 // Model. Each layer becomes a view: a map from row name to the cells it
 // supplies, and its work types in source order. A table the parser never reads
 // is an empty view (rules.md:89, "a missing table falls through"). The expected
@@ -315,7 +300,6 @@ const agentsRead = (a: AgentsLayer) => a.placement === 'models' && tableRead(a);
 const rowOptionsOf = (t: Layer, kind: OptsKind): Opts => (kind === 'empty' ? {} : kind === 'mode' ? { mode: t } : { mode: t, [`${t}-flag`]: true });
 const escOptionsOf = (t: Layer, kind: EscOptsKind): Opts => (kind === 'mode' ? { mode: `${t}-esc` } : { [`${t}-boost`]: true });
 const otherFamilyList = (o: OtherFamilyCell) => [...o.entries, ...(o.inherit ? ['inherit'] : [])];
-// One cell: a judge alone keeps the default runners, and runners alone the default judge.
 const arenaCellText = (a: ArenaCell) => (a.runners.length || a.judge !== null
   ? arenaText(a.runners.length ? a.runners : DEFAULT_RUNNERS, a.judge ?? DEFAULT_JUDGE)
   : '');
@@ -323,22 +307,21 @@ const arenaCellText = (a: ArenaCell) => (a.runners.length || a.judge !== null
 interface Cells {
   use: string; model: string; modelEsc: Esc | null; effort: string; effortEsc: Esc | null;
   options: Opts | null; fallbacks: string[] | null; onAllFailed: Policy | null;
-  /** Panels: other-family's entries, interrogate's seats, arena's runners; and arena's judge. */
-  list: string[]; judge: string | null;
+  panelEntries: string[]; judge: string | null;
 }
 interface LayerView { cells: Map<string, Cells>; workTypes: string[] }
 type Views = Record<Layer, LayerView>;
 
-const NO_EXTRAS = { options: null, fallbacks: null, onAllFailed: null, list: [], judge: null };
+const NO_EXTRAS = { options: null, fallbacks: null, onAllFailed: null, panelEntries: [], judge: null };
 const panelCells = (use: string, model: string, effort: string, list: string[], judge: string | null = null): Cells => (
-  { ...NO_EXTRAS, use, model, modelEsc: null, effort, effortEsc: null, list, judge });
+  { ...NO_EXTRAS, use, model, modelEsc: null, effort, effortEsc: null, panelEntries: list, judge });
 
 function jsonRowCells(t: Layer, row: JsonRow, verifier: boolean): Cells {
   const m = row.model;
   const modelEsc = m.esc !== null || m.escOptions !== null
     ? { value: m.esc ?? '', after: row.after, ...(m.escOptions ? { options: escOptionsOf(t, m.escOptions) } : {}) }
     : null;
-  const effortEsc = row.effort.esc !== null ? { value: row.effort.esc, after: row.form === 'cell' ? row.effortAfter : row.after } : null;
+  const effortEsc = row.effort.esc !== null ? { value: row.effort.esc, after: row.form === 'cell' ? row.cellEffortAfter : row.after } : null;
   return {
     ...NO_EXTRAS, use: row.use, model: m.base, modelEsc, effort: row.effort.base, effortEsc,
     options: row.options ? rowOptionsOf(t, row.options) : null,
@@ -357,9 +340,8 @@ function jsonView(t: Layer, layer: JsonLayer): LayerView {
   if (layer.otherFamily) { const list = otherFamilyList(layer.otherFamily); cells.set('other-family', panelCells('', listText(list), layer.otherFamily.effort, list)); }
   if (layer.interrogate) cells.set('interrogate', panelCells('', listText(layer.interrogate), '', layer.interrogate));
   if (layer.arena) cells.set('arena', panelCells('', arenaCellText(layer.arena), '', layer.arena.runners, layer.arena.judge));
-  // A work type written as a `tasks` key joins after the `workTypes` list unless that list names it.
   const named = layer.workTypes.map((w) => w.name);
-  const keyed = layer.taskKeys.filter((k) => !named.includes(k.name));
+  const keyed = layer.workTypesAsTaskKeys.filter((k) => !named.includes(k.name));
   for (const w of [...layer.workTypes, ...keyed]) cells.set(w.name, jsonRowCells(t, w, false));
   return { cells, workTypes: [...named, ...keyed.map((k) => k.name)] };
 }
@@ -395,7 +377,6 @@ function rowSpecs(v: Views): RowSpec[] {
   ];
 }
 
-/** The layer whose cell wins: the first where that cell is non-blank. */
 function chosen(v: Views, task: string, cell: 'use' | 'model' | 'effort'): Layer | null {
   return LAYERS.find((layer) => (v[layer].cells.get(task)?.[cell] ?? '') !== '') ?? null;
 }
@@ -462,16 +443,15 @@ function expectedRows(v: Views): ExpectedRow[] {
       fallbacks: firstSet(v, task, (c) => c.fallbacks, (f) => f.length > 0) ?? [],
       onAllFailed: firstSet(v, task, (c) => c.onAllFailed, () => true),
       // The user's own cells (plugin/skills/setup/SKILL.md:62, :88); arena's is its runners.
-      userTarget: uc ? (task === 'arena' ? listText(uc.list) : uc.model) : '',
+      userTarget: uc ? (task === 'arena' ? listText(uc.panelEntries) : uc.model) : '',
       userEffort: spec.takesEffort ? uc?.effort ?? '' : '',
-      ...(task === 'other-family' ? { entries: mc?.list ?? [] } : {}),
-      ...(task === 'interrogate' ? { entries: mc?.list ?? DEFAULT_SEATS } : {}),
-      ...(task === 'arena' ? { entries: mc?.list.length ? mc.list : DEFAULT_RUNNERS, judge: mc?.judge ?? DEFAULT_JUDGE } : {}),
+      ...(task === 'other-family' ? { entries: mc?.panelEntries ?? [] } : {}),
+      ...(task === 'interrogate' ? { entries: mc?.panelEntries ?? DEFAULT_SEATS } : {}),
+      ...(task === 'arena' ? { entries: mc?.panelEntries.length ? mc.panelEntries : DEFAULT_RUNNERS, judge: mc?.judge ?? DEFAULT_JUDGE } : {}),
     };
   });
 }
 
-/** Rows with an escalation in any layer, at n-1 and n for every n, and past the largest n; never a row whose Model is a roster. */
 function probesOf(h: History): Probe[] {
   const v = views(h);
   return [...ROLES, ...workTypeNames(v)].flatMap((task) => {
@@ -496,21 +476,20 @@ function profileViewOf(v: LayerView): ProfileView {
   const arena = v.cells.get('arena');
   return {
     roles: Object.fromEntries(ROLES.map((role) => [role, cell(v.cells.get(role))])),
-    otherFamily: { entries: of?.list ?? [], effort: of?.effort ?? '' },
-    interrogate: v.cells.get('interrogate')?.list ?? [],
-    arena: { runners: arena?.list ?? [], judge: arena?.judge ?? '' },
+    otherFamily: { entries: of?.panelEntries ?? [], effort: of?.effort ?? '' },
+    interrogate: v.cells.get('interrogate')?.panelEntries ?? [],
+    arena: { runners: arena?.panelEntries ?? [], judge: arena?.judge ?? '' },
     workTypes: v.workTypes.map((name) => ({ name, ...cell(v.cells.get(name)) })),
   };
 }
 
-/** What was loaded: the user file that supplied the user layer, its profile, and the project files present (cli.ts status and doctor). */
 function expectedLoaded(h: History, v: Views): Loaded {
   const u = h.user;
   const json = u?.form === 'json' ? u : null;
   const legacy = u && u.form !== 'json' ? (u.form === 'models-md' ? HOME_MODELS_MD : HOME_CLAUDE_MD) : null;
   const active = !json || json.active === 'absent' || json.active === 'blank' ? 'default' : json.active === 'missing' ? 'gone' : 'work';
   const own = json && (json.active === 'named' || json.active === 'missing') ? 'work' : 'default';
-  const profiles = json ? [...new Set([own, ...(json.spare ? ['spare'] : []), active])].sort() : ['default'];
+  const profiles = json ? [...new Set([own, ...(json.inactiveProfile ? ['spare'] : []), active])].sort() : ['default'];
   return {
     configPath: HOME_CONFIG,
     source: u ? legacy ?? HOME_CONFIG : null,
@@ -533,7 +512,6 @@ function model(plan: Plan): Expected {
     const modelUp = row.modelEsc !== null && tries >= row.modelEsc.after;
     const target = modelUp && row.modelEsc!.value ? row.modelEsc!.value : row.target;
     const effort = row.effortEsc && tries >= row.effortEsc.after ? row.effortEsc.value : row.effort;
-    // A provider target carries the row's options, and the chosen Model cell's escalation options once its n has failed.
     const options = target.includes('/') ? { ...row.options, ...(modelUp ? row.modelEsc!.options ?? {} : {}) } : null;
     return { task, tries, target, effort, options };
   });
@@ -545,15 +523,12 @@ function model(plan: Plan): Expected {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Reach. Each state is a predicate over the history and its views.
-
 const agentsHasRows = (a: AgentsLayer) => ROLES.some((r) => a.roles[r]) || a.workTypes.length > 0 || Boolean(a.otherFamily || a.interrogate || a.arena);
 const jsonLayers = (h: History): JsonLayer[] => [h.orbit, h.user?.form === 'json' && h.user.active !== 'missing' ? h.user : null].filter((l): l is JsonLayer => l !== null);
-const allJsonRows = (h: History): JsonRow[] => jsonLayers(h).flatMap((l) => [...ROLES.flatMap((r) => l.roles[r] ?? []), ...l.workTypes, ...l.taskKeys]);
+const allJsonRows = (h: History): JsonRow[] => jsonLayers(h).flatMap((l) => [...ROLES.flatMap((r) => l.roles[r] ?? []), ...l.workTypes, ...l.workTypesAsTaskKeys]);
 const panelLists = (v: Views) => LAYERS.flatMap((l) => ['interrogate', 'arena'].flatMap((p) => {
   const c = v[l].cells.get(p);
-  return c ? [[...c.list, ...(c.judge ? [c.judge] : [])]] : [];
+  return c ? [[...c.panelEntries, ...(c.judge ? [c.judge] : [])]] : [];
 }));
 
 function escalatingRows(v: Views) {
@@ -604,7 +579,7 @@ const STATE_TESTS = {
   'user-only-work-type': (_h: History, v: Views) => v.user.workTypes.some((n) => !v.orbit.workTypes.includes(n) && !v.agents.workTypes.includes(n)),
   'shared-work-type': (_h: History, v: Views) => v.user.workTypes.some((n) => v.orbit.workTypes.includes(n) || v.agents.workTypes.includes(n)),
   'both-project-sources': (_h: History, v: Views) => v.orbit.workTypes.length > 0 && v.agents.workTypes.length > 0,
-  'spare-profile': (h: History) => h.user?.form === 'json' && h.user.spare,
+  'spare-profile': (h: History) => h.user?.form === 'json' && h.user.inactiveProfile,
   'agents-decoy-table': (h: History) => Boolean(h.agents && (h.agents.decoyBefore || (h.agents.decoyAfter && h.agents.ending !== 'eof'))),
   'agents-unread-placement': (h: History) => Boolean(h.agents && h.agents.placement !== 'models' && agentsHasRows(h.agents)),
   'agents-unread-header': (h: History) => Boolean(h.agents && h.agents.placement === 'models' && !tableRead(h.agents) && agentsHasRows(h.agents)),
@@ -614,10 +589,10 @@ const STATE_TESTS = {
   'legacy-user': (h: History, v: Views) => h.user?.form === 'models-md' && v.user.cells.size > 0,
   'claude-legacy-user': (h: History, v: Views) => h.user?.form === 'claude-md' && v.user.cells.size > 0,
   'legacy-decoy': (h: History) => (h.user?.form === 'json' && h.user.legacyDecoy) || (h.user?.form === 'models-md' && h.user.claudeDecoy),
-  'task-key-work-type': (h: History) => jsonLayers(h).some((l) => l.taskKeys.some((k) => !l.workTypes.some((w) => w.name === k.name))),
-  'task-key-shadowed': (h: History) => jsonLayers(h).some((l) => l.taskKeys.some((k) => l.workTypes.some((w) => w.name === k.name))),
+  'task-key-work-type': (h: History) => jsonLayers(h).some((l) => l.workTypesAsTaskKeys.some((k) => !l.workTypes.some((w) => w.name === k.name))),
+  'task-key-shadowed': (h: History) => jsonLayers(h).some((l) => l.workTypesAsTaskKeys.some((k) => l.workTypes.some((w) => w.name === k.name))),
   'json-alias-key': (h: History) => jsonLayers(h).some((l) => ROLES.some((r) => l.roles[r]?.alias)),
-  'json-bare': (h: History) => Boolean(h.orbit?.bare || (h.user?.form === 'json' && h.user.bare)),
+  'json-bare': (h: History) => Boolean(h.orbit?.omitEmpty || (h.user?.form === 'json' && h.user.omitEmpty)),
   'active-absent': (h: History) => h.user?.form === 'json' && h.user.active === 'absent',
   'active-missing': (h: History) => h.user?.form === 'json' && h.user.active === 'missing',
   'hosts-present': (h: History) => h.user?.form === 'json' && (h.user.hosts?.length ?? 0) > 0,
@@ -641,17 +616,16 @@ function reachOf(states: readonly State[]) {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Constructed histories. Each overlays one boundary on a generated base and
 // stays inside the grammar; the minimal ones keep production on a path every
 // law accepts, so calibrations can bind to them.
 
 const noRoles = <T>(): Record<Role, T | null> => ({ advisor: null, judgment: null, code: null, verifier: null, gitops: null });
-const emptyJson = (): JsonLayer => ({ roles: noRoles<JsonRow>(), otherFamily: null, interrogate: null, arena: null, workTypes: [], taskKeys: [], bare: false });
-const emptyJsonUser = (): JsonUser => ({ form: 'json', ...emptyJson(), active: 'named', spare: false, hosts: null, legacyDecoy: false });
+const emptyJson = (): JsonLayer => ({ roles: noRoles<JsonRow>(), otherFamily: null, interrogate: null, arena: null, workTypes: [], workTypesAsTaskKeys: [], omitEmpty: false });
+const emptyJsonUser = (): JsonUser => ({ form: 'json', ...emptyJson(), active: 'named', inactiveProfile: false, hosts: null, legacyDecoy: false });
 const emptyMd = (): MdLayer => ({
   roles: noRoles<MdRow>(), otherFamily: null, interrogate: null, arena: null, workTypes: [],
-  ticks: false, wtFirst: false, title: true, prose: false, crlf: false, header: 'ok', ending: 'blank',
+  backticks: false, wtFirst: false, title: true, prose: false, crlf: false, header: 'ok', ending: 'blank',
 });
 const emptyAgents = (): AgentsLayer => ({ ...emptyMd(), placement: 'models', tight: false, decoyBefore: false, decoyAfter: false });
 const md = (base: string, esc: { value: string; after: number } | null = null): MdCell => ({ base, esc });
@@ -661,15 +635,13 @@ const effortCell = (base: string, esc: string | null = null): JsonEffortCell => 
 function jsonRow(use: string, model: JsonModelCell | string, effort: JsonEffortCell | string, extra: Partial<JsonRow> = {}): JsonRow {
   return {
     use, model: typeof model === 'string' ? target(model) : model, effort: typeof effort === 'string' ? effortCell(effort) : effort,
-    form: 'rule', after: 1, effortAfter: 1, emptyRule: false, options: null, fallbacks: null, onAllFailed: null, alias: false, ...extra,
+    form: 'rule', after: 1, cellEffortAfter: 1, emptyRule: false, options: null, fallbacks: null, onAllFailed: null, alias: false, ...extra,
   };
 }
 const without = <T extends { name: string }>(list: T[], name: string): T[] => list.filter((w) => w.name !== name).slice(0, 2);
-const jsonWithout = <T extends JsonLayer>(layer: T, name: string): T => ({ ...layer, workTypes: without(layer.workTypes, name), taskKeys: without(layer.taskKeys, name) });
+const jsonWithout = <T extends JsonLayer>(layer: T, name: string): T => ({ ...layer, workTypes: without(layer.workTypes, name), workTypesAsTaskKeys: without(layer.workTypesAsTaskKeys, name) });
 const baseAfter = (h: History, fallback: number) => (h.user?.form === 'json' ? h.user.roles.code?.after : undefined) ?? h.orbit?.roles.code?.after ?? fallback;
-/** The base's JSON user layer, active, or an empty one. */
 const jsonUserOf = (base: History): JsonUser => ({ ...(base.user?.form === 'json' ? base.user : emptyJsonUser()), active: 'named' });
-/** The base's AGENTS.md, placed and headed so its table is read. */
 const readAgents = (base: History): AgentsLayer => {
   const a = base.agents ?? emptyAgents();
   return { ...a, placement: 'models', header: tableRead(a) ? a.header : 'ok' };
@@ -680,7 +652,7 @@ function agentsShape(shape: Partial<AgentsLayer>) {
   return (base: History): History => ({
     orbit: base.orbit && { ...base.orbit, roles: { ...base.orbit.roles, code: null } },
     agents: {
-      ...emptyAgents(), ticks: base.agents?.ticks ?? false, crlf: base.agents?.crlf ?? false,
+      ...emptyAgents(), backticks: base.agents?.backticks ?? false, crlf: base.agents?.crlf ?? false,
       roles: { ...noRoles<MdRow>(), advisor: mdRow('agents use', md('agents/b'), md('low')), code: mdRow('agents use', md('agents/a'), md('high')) },
       workTypes: [{ name: 'writing', ...mdRow('agents use', md('agents/a'), md('')) }],
       ...shape,
@@ -708,7 +680,7 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
     enters: ['role-cell-per-layer'],
     build: (base) => ({
       orbit: { ...emptyJson(), roles: { ...noRoles<JsonRow>(), judgment: jsonRow('', 'orbit/a', '') } },
-      agents: { ...emptyAgents(), ticks: base.agents?.ticks ?? false, roles: { ...noRoles<MdRow>(), judgment: mdRow('', md(''), md('medium'), base.agents?.roles.judgment?.alias ?? false) } },
+      agents: { ...emptyAgents(), backticks: base.agents?.backticks ?? false, roles: { ...noRoles<MdRow>(), judgment: mdRow('', md(''), md('medium'), base.agents?.roles.judgment?.alias ?? false) } },
       user: { ...emptyJsonUser(), roles: { ...noRoles<JsonRow>(), judgment: jsonRow('user use', 'user/b', 'max') } },
       viaCwd: false,
     }),
@@ -837,7 +809,7 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
         ...base,
         orbit: base.orbit && jsonWithout(base.orbit, 'docs-site'),
         agents: base.agents && { ...base.agents, workTypes: without(base.agents.workTypes, 'docs-site') },
-        user: { ...user, workTypes: [{ name: 'docs-site', ...jsonRow('', target('user/a', 'user/big', 'boost'), effortCell('low', 'high'), { form: 'cell', after: 1, effortAfter: 3 }) }, ...user.workTypes] },
+        user: { ...user, workTypes: [{ name: 'docs-site', ...jsonRow('', target('user/a', 'user/big', 'boost'), effortCell('low', 'high'), { form: 'cell', after: 1, cellEffortAfter: 3 }) }, ...user.workTypes] },
       };
     },
   },
@@ -865,9 +837,9 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
       const mdWt = (name: string) => ({ name, ...mdRow('agents use', md('agents/b'), md('')) });
       return {
         ...base,
-        orbit: { ...(base.orbit ?? emptyJson()), workTypes: [wt('writing', 'orbit'), wt('shader-math', 'orbit')], taskKeys: [] },
+        orbit: { ...(base.orbit ?? emptyJson()), workTypes: [wt('writing', 'orbit'), wt('shader-math', 'orbit')], workTypesAsTaskKeys: [] },
         agents: { ...readAgents(base), workTypes: [mdWt('shader-math'), mdWt('data-tuning')] },
-        user: { ...jsonUserOf(base), workTypes: [wt('docs-site', 'user'), wt('writing', 'user')], taskKeys: [] },
+        user: { ...jsonUserOf(base), workTypes: [wt('docs-site', 'user'), wt('writing', 'user')], workTypesAsTaskKeys: [] },
       };
     },
   },
@@ -876,7 +848,7 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
     build: (base) => ({
       ...base,
       agents: { ...(base.agents ?? emptyAgents()), decoyAfter: true, ending: base.agents?.ending === 'eof' ? 'blank' : base.agents?.ending ?? 'blank' },
-      user: { ...jsonUserOf(base), spare: true },
+      user: { ...jsonUserOf(base), inactiveProfile: true },
     }),
   },
   // A legacy models.md user file (rules.md:89 user profile; config.ts loadConfig) beside a shadowed Claude-path decoy.
@@ -934,10 +906,9 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
     enters: ['json-bare'],
     build: (base) => {
       const user = jsonUserOf(base);
-      return { ...base, orbit: { ...emptyJson(), bare: true }, user: { ...user, bare: true, roles: { ...user.roles, code: jsonRow('', '', 'high') } } };
+      return { ...base, orbit: { ...emptyJson(), omitEmpty: true }, user: { ...user, omitEmpty: true, roles: { ...user.roles, code: jsonRow('', '', 'high') } } };
     },
   },
-  // `tasks` keys that name a work type (cloneProfile moves them into workTypes) and a role spelled by alias.
   'json-task-keys': {
     enters: ['task-key-work-type', 'task-key-shadowed', 'json-alias-key'],
     build: (base) => {
@@ -949,7 +920,7 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
           ...orbit,
           roles: { ...orbit.roles, judgment: jsonRow('orbit use', 'orbit/a', '', { alias: true }) },
           workTypes: [{ name: 'shader-math', ...jsonRow('orbit use', 'orbit/a', '') }],
-          taskKeys: [{ name: 'writing', ...jsonRow('', 'orbit/a', '') }, { name: 'shader-math', ...jsonRow('', 'orbit/b', 'max') }],
+          workTypesAsTaskKeys: [{ name: 'writing', ...jsonRow('', 'orbit/a', '') }, { name: 'shader-math', ...jsonRow('', 'orbit/b', 'max') }],
         },
         agents: base.agents && { ...base.agents, workTypes: base.agents.workTypes.filter((w) => w.name !== 'writing' && w.name !== 'shader-math') },
         user: { ...user, workTypes: [{ name: 'writing', ...jsonRow('user use', 'user/b', 'low') }, ...user.workTypes] },
@@ -970,7 +941,6 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
     }),
   },
   'via-cwd': { enters: ['via-cwd'], build: (base) => ({ ...base, viaCwd: true }) },
-  // options in two layers with an empty one first, fallbacks in two layers, an explicit onAllFailed, and verifier Models of other-family.
   'row-extras': {
     enters: ['empty-options-first', 'fallbacks-two-layers', 'verifier-family-json', 'on-all-failed-explicit'],
     build: (base) => {
@@ -1030,13 +1000,12 @@ function histories(names: string[], states: readonly State[], runs: number) {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Driver. It writes the layers as their real files under a temp HOME and a
 // temp project (a minimal valid `.git`, so `projectRoot` stops there), calls
 // production, and removes both directories. Paths are recorded with the temp
 // roots masked, and source paths become layer names, so traces replay.
 
-function jsonAssignment(t: Layer, row: JsonRow, bare: boolean): Record<string, unknown> {
+function jsonAssignment(t: Layer, row: JsonRow, omitEmpty: boolean): Record<string, unknown> {
   const m = row.model;
   const e = row.effort;
   const modelPart = m.esc !== null || m.escOptions !== null;
@@ -1044,9 +1013,9 @@ function jsonAssignment(t: Layer, row: JsonRow, bare: boolean): Record<string, u
   const any = modelPart || e.esc !== null || row.emptyRule;
   const escalate = !any ? undefined
     : row.form === 'rule' ? { after: row.after, ...parts, ...(e.esc !== null ? { effort: e.esc } : {}) }
-      : { ...(modelPart ? { model: { after: row.after, ...parts } } : {}), ...(e.esc !== null ? { effort: { after: row.effortAfter, effort: e.esc } } : {}) };
+      : { ...(modelPart ? { model: { after: row.after, ...parts } } : {}), ...(e.esc !== null ? { effort: { after: row.cellEffortAfter, effort: e.esc } } : {}) };
   return {
-    ...(m.base || !bare ? { target: m.base } : {}),
+    ...(m.base || !omitEmpty ? { target: m.base } : {}),
     ...(e.base ? { effort: e.base } : {}),
     ...(row.use ? { use: row.use } : {}),
     ...(row.options ? { options: rowOptionsOf(t, row.options) } : {}),
@@ -1060,19 +1029,19 @@ function profileJson(t: Layer, layer: JsonLayer) {
   const panels: Record<string, unknown> = {};
   for (const role of ROLES) {
     const row = layer.roles[role];
-    if (row) tasks[row.alias ? ALIASES[role]! : role] = jsonAssignment(t, row, layer.bare);
+    if (row) tasks[row.alias ? ALIASES[role]! : role] = jsonAssignment(t, row, layer.omitEmpty);
   }
   if (layer.otherFamily) {
     panels['other-family'] = otherFamilyList(layer.otherFamily);
-    if (layer.otherFamily.effort) tasks['other-family'] = { ...(layer.bare ? {} : { target: '' }), effort: layer.otherFamily.effort };
+    if (layer.otherFamily.effort) tasks['other-family'] = { ...(layer.omitEmpty ? {} : { target: '' }), effort: layer.otherFamily.effort };
   }
-  for (const k of layer.taskKeys) tasks[k.name] = jsonAssignment(t, k, layer.bare);
+  for (const k of layer.workTypesAsTaskKeys) tasks[k.name] = jsonAssignment(t, k, layer.omitEmpty);
   if (layer.interrogate) panels.interrogate = [...layer.interrogate];
   if (layer.arena) {
     panels.arena = { ...(layer.arena.runners.length ? { runners: [...layer.arena.runners] } : {}), ...(layer.arena.judge !== null ? { judge: layer.arena.judge } : {}) };
   }
-  const workTypes = layer.workTypes.map((w) => ({ name: w.name, ...jsonAssignment(t, w, layer.bare), ...(w.use || !layer.bare ? { use: w.use } : {}) }));
-  const keep = (empty: boolean) => !empty || !layer.bare;
+  const workTypes = layer.workTypes.map((w) => ({ name: w.name, ...jsonAssignment(t, w, layer.omitEmpty), ...(w.use || !layer.omitEmpty ? { use: w.use } : {}) }));
+  const keep = (empty: boolean) => !empty || !layer.omitEmpty;
   return {
     ...(keep(Object.keys(tasks).length === 0) ? { tasks } : {}),
     ...(keep(Object.keys(panels).length === 0) ? { panels } : {}),
@@ -1088,10 +1057,10 @@ function userConfigJson(u: JsonUser) {
   const own = u.active === 'absent' || u.active === 'blank' ? 'default' : 'work';
   const activeProfile = { named: { activeProfile: 'work' }, absent: {}, blank: { activeProfile: '  ' }, missing: { activeProfile: 'gone' } }[u.active];
   return {
-    ...(u.bare ? {} : { version: 1 }),
+    ...(u.omitEmpty ? {} : { version: 1 }),
     ...(u.hosts ? { hosts: u.hosts } : {}),
     ...activeProfile,
-    profiles: { [own]: profileJson('user', u), ...(u.spare ? { spare: SPARE_PROFILE } : {}) },
+    profiles: { [own]: profileJson('user', u), ...(u.inactiveProfile ? { spare: SPARE_PROFILE } : {}) },
   };
 }
 
@@ -1121,17 +1090,17 @@ const ENDINGS: Record<Ending, string[]> = {
   'no-trail-pipe': ['| decoy-type | decoy use | decoy/x | max', DECOY_ROWS[0], ''],
 };
 
-function cellText(cell: MdCell, ticks: boolean): string {
+function cellText(cell: MdCell, backticks: boolean): string {
   if (cell.base === '') return '';
   if (cell.esc) return `${cell.base}, ${cell.esc.value} after ${cell.esc.after} failed tries`;
-  return ticks ? `\`${cell.base}\`` : cell.base;
+  return backticks ? `\`${cell.base}\`` : cell.base;
 }
 function mdRowsText(m: MdLayer): string[] {
-  const name = (n: string) => (m.ticks ? `\`${n}\`` : n);
+  const name = (n: string) => (m.backticks ? `\`${n}\`` : n);
   const line = (task: string, use: string, modelCell: string, effort: string) => `| ${name(task)} | ${use} | ${modelCell} | ${effort} |`;
   const roleLines = ROLES.flatMap((role) => {
     const row = m.roles[role];
-    return row ? [line(row.alias ? ALIASES[role]! : role, row.use, cellText(row.model, m.ticks), cellText(row.effort, m.ticks))] : [];
+    return row ? [line(row.alias ? ALIASES[role]! : role, row.use, cellText(row.model, m.backticks), cellText(row.effort, m.backticks))] : [];
   });
   const panelLines = [
     ...(m.otherFamily ? [line('other-family', m.otherFamily.use, listText(otherFamilyList(m.otherFamily)), m.otherFamily.effort)] : []),
@@ -1141,7 +1110,7 @@ function mdRowsText(m: MdLayer): string[] {
       ...(m.arena.judge !== null ? [m.arena.spaced ? `judge = ${m.arena.judge}` : `judge=${m.arena.judge}`] : []),
     ]), m.arena.effort)] : []),
   ];
-  const workTypeLines = m.workTypes.map((w) => line(w.name, w.use, cellText(w.model, m.ticks), cellText(w.effort, m.ticks)));
+  const workTypeLines = m.workTypes.map((w) => line(w.name, w.use, cellText(w.model, m.backticks), cellText(w.effort, m.backticks)));
   return m.wtFirst ? [...workTypeLines, ...roleLines, ...panelLines] : [...roleLines, ...panelLines, ...workTypeLines];
 }
 const tableLines = (m: MdLayer) => [...(m.prose ? ['Rows below.', ''] : []), ...HEADERS[m.header], ...mdRowsText(m), ...ENDINGS[m.ending]];
@@ -1227,7 +1196,6 @@ interface ObservedRow {
 }
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** The active profile's cells, as rows: what `config` says the user layer is. */
 function profileView(p: ProfileConfig): ProfileView {
   const cell = (a?: { use?: string; target?: string; effort?: string }) => ({ use: a?.use ?? '', model: a?.target ?? '', effort: a?.effort ?? '' });
   return {
@@ -1239,7 +1207,6 @@ function profileView(p: ProfileConfig): ProfileView {
   };
 }
 
-/** Records `rows` (each row's fields) and `loaded` (what was read), or `error` (what the merge threw). */
 function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => void): void {
   const h = plan.history;
   const world = writeWorld(h);
@@ -1279,7 +1246,6 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
   }
 }
 
-/** Records `escalation`: what `resolveTask` picks for each probe, read from its public result. */
 function escalationDriver(plan: Plan, observe: (checkpoint: string, value: unknown) => void): void {
   const world = writeWorld(plan.history);
   try {
@@ -1300,7 +1266,6 @@ function escalationDriver(plan: Plan, observe: (checkpoint: string, value: unkno
   }
 }
 
-// ---------------------------------------------------------------------------
 // Checks. Each compares one checkpoint with the model and names its law. A
 // seat spelled by a role alias may show as written or as its role, so seat
 // fields of interrogate and arena compare by role on both sides.
@@ -1333,7 +1298,6 @@ function observed(observations: ReadonlyArray<Observation>, checkpoint: string):
 }
 const stable = (value: unknown): string => JSON.stringify(value, (_k, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v)
   ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v));
-/** The path and values of the first place where `actual` and `owed` differ. */
 function firstDifference(actual: unknown, owed: unknown, path = ''): string | null {
   if (stable(actual) === stable(owed)) return null;
   if (actual && owed && typeof actual === 'object' && typeof owed === 'object' && !Array.isArray(owed)) {
@@ -1345,7 +1309,6 @@ function firstDifference(actual: unknown, owed: unknown, path = ''): string | nu
   return `${path || 'value'}: got ${JSON.stringify(actual)}, owed ${JSON.stringify(owed)}`;
 }
 
-/** Compares the named fields of every expected row, keyed by task. */
 function checkRowFields(law: string, fields: (row: ExpectedRow) => ReadonlyArray<keyof ObservedRow & keyof ExpectedRow>) {
   return (_plan: Plan, observations: ReadonlyArray<Observation>, expected: Expected) => {
     const error = observed(observations, 'error');
@@ -1374,7 +1337,6 @@ function checkEscalation(_plan: Plan, observations: ReadonlyArray<Observation>, 
   return differs('escalation', LAW.escalation, actual, expected.probes, difference) ?? pass;
 }
 
-/** True when `sequence` lists the names of `order` that it holds in `order`'s order. */
 const keepsOrder = (sequence: string[], order: string[]) => JSON.stringify(sequence.filter((n) => order.includes(n))) === JSON.stringify(order);
 
 function checkRows(_plan: Plan, observations: ReadonlyArray<Observation>, expected: Expected) {
@@ -1399,7 +1361,6 @@ function checkRows(_plan: Plan, observations: ReadonlyArray<Observation>, expect
   const projectSeen = types.slice(0, project.length).map((r) => r.task);
   const userSeen = types.slice(project.length).map((r) => r.task);
   if (!sameSet(projectSeen, project)) return fail(`project rows ${JSON.stringify(projectSeen)}, owed the set ${JSON.stringify(project)}`);
-  // Either project source may lead where they share a name; each keeps its own table order.
   const orbitLeads = keepsOrder(projectSeen, orbit) && keepsOrder(projectSeen, agents.filter((n) => !orbit.includes(n)));
   const agentsLead = keepsOrder(projectSeen, agents) && keepsOrder(projectSeen, orbit.filter((n) => !agents.includes(n)));
   if (!orbitLeads && !agentsLead) return fail(`project rows ${JSON.stringify(projectSeen)} break a source's table order`);
@@ -1422,7 +1383,6 @@ function checkLoaded(_plan: Plan, observations: ReadonlyArray<Observation>, expe
   return differs('loaded', LAW.loaded, actual, owed, firstDifference(actual, owed) ?? 'loaded differs') ?? pass;
 }
 
-/** A corrupted copy of one checkpoint's value. */
 function corruptAt<T>(checkpoint: string, change: (value: T) => T) {
   return (trace: ReadonlyArray<Observation>) => trace.map((o) => (o.checkpoint === checkpoint ? { ...o, value: change(o.value as T) } : o));
 }
@@ -1431,9 +1391,6 @@ const editRow = (task: string, edit: Partial<ObservedRow>) => corruptAt<Observed
 const resolvePlan = (history: History): Plan => ({ history, probes: probesOf(history) });
 
 const SHARED_LIMITS = 'Not generated: malformed files (bad JSON, wrong shapes, a wrong version, a non-object profile), duplicate Models rows, invalid panel seats, an escalation with an empty value, a JSON escalate part on a blank cell, provider-native effort tokens and bare model aliases as role Models; so projectConfigError, legacyConfigError and the duplicate-row error are judged only absent. Values come from small per-layer pools (two targets, one escalated target, the five standard efforts, n from 1 to 4, four work-type names, three option sets). Not observed: the escalate field\'s shape.';
-
-// ---------------------------------------------------------------------------
-// L1. Per-cell precedence.
 
 const CELL_STATES = [
   'agents-blank-over-user', 'role-cell-per-layer', 'model-from-later-layer', 'panel-falls-through', 'panel-use-cell', 'panel-effort-cell', 'alias-row',
@@ -1468,9 +1425,6 @@ oracleProperty<History, Expected, Plan>({
   work: { ratio: 1 },
 });
 
-// ---------------------------------------------------------------------------
-// L2. Source.
-
 const SOURCE_STATES = ['model-from-later-layer', 'role-cell-per-layer', 'agents-blank-over-user', 'alias-row', 'user-only-work-type', 'legacy-user', 'task-key-work-type'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
   id: 'models-merge-source',
@@ -1495,11 +1449,9 @@ oracleProperty<History, Expected, Plan>({
   work: { ratio: 1 },
 });
 
-// ---------------------------------------------------------------------------
-// L3. Escalation travels with its cell. The probes sit at n-1, n and past
-// the largest n of every escalation the row carries in any layer, so a rule
-// applied a try early or late, from a shadowed cell, or at another cell's n
-// shows at some probe.
+// The probes sit at n-1, n and past the largest n of every escalation the row
+// carries in any layer, so a rule applied a try early or late, from a shadowed
+// cell, or at another cell's n shows at some probe.
 
 const ESCALATION_STATES = ['split-escalation', 'agents-differing-n', 'json-shared-rule', 'json-cell-form', 'shadowed-escalation', 'escalation-options', 'options-only-rule'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
@@ -1528,9 +1480,6 @@ oracleProperty<History, Expected, Plan>({
   work: { ratio: 1 },
 });
 
-// ---------------------------------------------------------------------------
-// L4. Row set and order.
-
 const ROW_STATES = ['user-only-work-type', 'shared-work-type', 'both-project-sources', 'spare-profile', 'agents-decoy-table', 'task-key-work-type', 'legacy-user', 'agents-terminator'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
   id: 'models-merge-rows',
@@ -1554,9 +1503,6 @@ oracleProperty<History, Expected, Plan>({
   }],
   work: { ratio: 1 },
 });
-
-// ---------------------------------------------------------------------------
-// L5. No throw on valid input.
 
 const NO_THROW_STATES = ['no-layers', 'every-layer-present', 'alias-row', 'json-bare', 'empty-rule'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
@@ -1582,9 +1528,8 @@ oracleProperty<History, Expected, Plan>({
   work: { ratio: 1 },
 });
 
-// ---------------------------------------------------------------------------
-// L6. Row extras. The model reads them from the same views: the user view's
-// own cells, and the first layer whose options, fallbacks or onAllFailed is set.
+// The model reads row extras from the same views: the user view's own cells,
+// and the first layer whose options, fallbacks or onAllFailed is set.
 
 const EXTRAS_STATES = [
   'empty-options-first', 'fallbacks-two-layers', 'verifier-family-json', 'on-all-failed-explicit', 'legacy-user', 'active-missing', 'json-bare',
@@ -1615,9 +1560,6 @@ oracleProperty<History, Expected, Plan>({
   }],
   work: { ratio: 1 },
 });
-
-// ---------------------------------------------------------------------------
-// L7. The result reports what was loaded.
 
 const LOADED_STATES = ['legacy-user', 'claude-legacy-user', 'legacy-decoy', 'active-absent', 'hosts-present', 'active-missing', 'json-bare', 'via-cwd', 'no-layers', 'every-layer-present', 'spare-profile'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({

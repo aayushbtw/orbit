@@ -46,7 +46,7 @@ import {
   unsetTaskAssignment,
   useProfile,
   validateTarget,
-  type EscalationRule,
+  type SharedAfterEscalation,
   type OnAllFailedPolicy,
 } from './config.js';
 import {
@@ -123,7 +123,7 @@ function parseOptionPairs(pairs?: string[]): Record<string, string | boolean> | 
   return out;
 }
 
-function parseEscalateFlag(spec?: string): EscalationRule | undefined {
+function parseEscalateFlag(spec?: string): SharedAfterEscalation | undefined {
   if (!spec) return undefined;
   const colon = spec.indexOf(':');
   if (colon <= 0) throw new Error('Invalid --escalate value. Use <tries>:<target|effort=val|effort>.');

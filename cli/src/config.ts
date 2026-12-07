@@ -6,8 +6,7 @@ import { orbitPaths, projectRoot, readOptional, withLock, writeFileAtomic } from
 
 export type OnAllFailedPolicy = 'ask' | 'inherit' | 'hold';
 
-/** The form `--escalate` parses and older config.json files hold: one rule, its parts at one `after`. */
-export interface EscalationRule {
+export interface SharedAfterEscalation {
   after: number;
   target?: string;
   effort?: string;
@@ -25,7 +24,6 @@ export interface EffortEscalation {
   effort: string;
 }
 
-/** Each cell's own "after n failed tries" value: the Model cell's and the Effort cell's. */
 export interface CellEscalation {
   model?: ModelEscalation;
   effort?: EffortEscalation;
@@ -95,7 +93,7 @@ const EFFORT_TOKEN = /^[a-z][a-z0-9_-]*$/;
 const JUDGE_ENTRY = /^judge\s*=\s*(.*)$/;
 
 /** Split one rule into its Model part and its Effort part, each at the rule's `after`. */
-export function splitEscalation(rule: EscalationRule): CellEscalation | undefined {
+export function splitEscalation(rule: SharedAfterEscalation): CellEscalation | undefined {
   const { after, target, effort, options } = rule;
   const model = target || options ? { after, ...(target ? { target } : {}), ...(options ? { options } : {}) } : undefined;
   if (!model && !effort) return undefined;
@@ -273,7 +271,7 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
 
 /** Read an `escalate` saved in the older one-rule form as the per-cell form. */
 function upgradeEscalation<T extends TaskAssignment>(assignment: T): T {
-  const raw = assignment.escalate as CellEscalation | EscalationRule | undefined;
+  const raw = assignment.escalate as CellEscalation | SharedAfterEscalation | undefined;
   if (!raw || !('after' in raw) || typeof raw.after !== 'number') return assignment;
   const { escalate: _old, ...rest } = assignment;
   const escalate = splitEscalation(raw);
@@ -689,7 +687,7 @@ export interface TaskUpdateInput {
   effort?: string;
   options?: Record<string, string | boolean>;
   fallbacks?: string[];
-  escalate?: EscalationRule;
+  escalate?: SharedAfterEscalation;
   onAllFailed?: OnAllFailedPolicy;
   use?: string;
   judge?: string;
