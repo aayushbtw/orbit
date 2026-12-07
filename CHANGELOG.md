@@ -4,6 +4,10 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.89.1
+
+- The Orbit CLI publishes to npm as `@aayushbtw/orbit` from `.github/workflows/release.yml` through npm trusted publishing. `npm install -g @aayushbtw/orbit` and `orbit update` now find releases.
+
 ## 0.89.0
 
 - `orbit setup` and `orbit install` fetch T3's `orchestrator_capabilities` once through the ACP bridge before the host picker, and reuse that response for the catalog sync. The picker preselects hosts with an enabled T3 provider instance, grouped by `driverKind` so custom and multiple instances map to one host. It shows enabled and disabled instance ids as hints and ignores unsupported drivers. JSON output adds `hostSuggestions`. Explicit `--host`, `--all` and `--yes` selections, and setup without a live T3 session, work as before.
