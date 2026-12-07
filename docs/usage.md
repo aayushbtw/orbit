@@ -9,7 +9,7 @@ This reference lists Orbit's commands, background roles, principles, and project
 | Situation | Run |
 | --- | --- |
 | Any new task (bug, feature, refactor, slow path) or read-only question | `/start <goal>` |
-| A named flow or its step list | `/playbook <investigate\|bug\|feature\|refactor\|prototype\|perf\|hillclimb\|autopilot-full\|autopilot-stack\|multi-phase-plan>` |
+| A named flow or its step list | `/playbook <investigate\|bug\|feature\|refactor\|prototype\|perf\|hillclimb\|autopilot-full\|autopilot-stack\|multi-phase-plan\|babysit>` |
 | Improve one metric over repeated rounds toward a target | `/playbook hillclimb`, or `/start` with a metric goal |
 | Run a queue of independent changes to merged, one owner each | `/start autopilot this queue: <items>` |
 | Build and verify a queue of PRs that you land yourself | `/start build the stack, I'll land it: <items>` |

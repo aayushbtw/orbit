@@ -11,7 +11,7 @@ Without a block, orbit uses these defaults:
 - **Check.** `vpr check`, then `vpr build` and `vpr test` if those scripts exist.
 - **Land.** `main`, which works in a branch off `origin/<trunk>` and fast-forwards `<trunk>` on ship.
 - **Trunk.** Resolved from `origin/HEAD`, then `git ls-remote --symref origin HEAD`, then `main`.
-- **Verification skill.** Searched in `.agents/skills/verify-*/`, then `.claude/skills/verify-*/`, then other root-level `skills/verify-*/` folders.
+- **Verification skill.** Searched in `.agents/skills/verify-*/`, then `.claude/skills/verify-*/`, then root-level `.*/skills/verify-*/` and `skills/verify-*/` folders. Falls back to `control-ui` or `control-cli`.
 - **Review.** `/interrogate` runs before shipping when a design is contested.
 - **Parallel.** At most 4 build, test, or run agents at once. Read-only agents do not count.
 - **Models.** Every role inherits the session model, with prose and hardest code units tiered to `judgment` and other code units to `code`.
@@ -67,7 +67,7 @@ A `### Models` table defines custom work types alongside orbit's built-in roles 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/guide-models-dark.svg">
-  <img alt="Claude asks three questions before each spawn, with a fallback when every answer is no. If the step picks its own model or effort, such as recall's haiku or the trail reviewer's tier, the spawn keeps it. Else, if the spawn names a role (gitops, verifier, advisor, judgment, code or other-family), it takes that role's row, where an empty cell falls through to the user file, else the default. Else, if a work type fits the poteto-agent unit, it takes that work type's row, which can step up after n failed tries. Else Claude tiers by difficulty, with the hardest change or prose on judgment and the rest on code, and when the project has work types the reply names the unit so you can add a row." src="../diagrams/guide-models-light.svg">
+  <img alt="The lead asks three questions before each spawn, with a fallback when every answer is no. If the step picks its own model or effort, such as recall at low effort or the trail reviewer's tier, the spawn keeps it. Else, if the spawn names a role (gitops, verifier, advisor, judgment, code or other-family), it takes that role's row, where an empty cell falls through to the user file, else the default. Else, if a work type fits the poteto-agent unit, it takes that work type's row, which can step up after n failed tries. Else the lead tiers by difficulty, with the hardest change or prose on judgment and the rest on code, and when the project has work types the reply names the unit so you can add a row." src="../diagrams/guide-models-light.svg">
 </picture>
 
 1. Steps that set their own model or effort keep it, such as `/recall` fan-out or the `show-me-your-work` trail reviewer.
