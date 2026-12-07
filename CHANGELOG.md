@@ -4,6 +4,10 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.89.0
+
+- `orbit setup` and `orbit install` fetch T3's `orchestrator_capabilities` once through the ACP bridge before the host picker, and reuse that response for the catalog sync. The picker preselects hosts with an enabled T3 provider instance, grouped by `driverKind` so custom and multiple instances map to one host. It shows enabled and disabled instance ids as hints and ignores unsupported drivers. JSON output adds `hostSuggestions`. Explicit `--host`, `--all` and `--yes` selections, and setup without a live T3 session, work as before.
+
 ## 0.88.8
 
 - Make the Worktree gate in `plugin/skills/playbook/SKILL.md` and `plugin/docs/harness/t3-code.md` add a fresh worktree off `origin/<trunk>` when the thread's bound worktree is on another task's branch, as for a sequential PR, and never switch branches in place in the bound worktree. Note in the `Open a PR` row that a sequential PR's worktree takes the binding-mismatch path.

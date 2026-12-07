@@ -100,6 +100,79 @@ function json(...args: string[]) {
   return JSON.parse(stdout);
 }
 
+const livePayload = {
+  structuredContent: {
+    providers: [
+      { providerInstanceId: 'codex', driverKind: 'codex', models: [{ id: 'gpt-6.2-sol' }] },
+      { providerInstanceId: 'codex-work', driverKind: 'codex', models: [{ id: 'gpt-6.2-sol' }] },
+      { providerInstanceId: 'claudeAgent', driverKind: 'claudeAgent', constraints: ['Provider instance is disabled.'], models: [] },
+      { providerInstanceId: 'cursor', driverKind: 'cursor', models: [{ id: 'composer-2' }] },
+      { providerInstanceId: 'grok', models: [{ id: 'grok-4.7-build-fast' }] },
+    ],
+  },
+};
+
+function fakeBridge(exitCode = 0) {
+  const path = join(home, 'bridge.sh');
+  const log = join(home, 'bridge.log');
+  const body = exitCode === 0 ? `printf '%s\\n' '${JSON.stringify(livePayload)}'` : `echo "bridge down" >&2\nexit ${exitCode}`;
+  writeFileSync(path, `#!/bin/sh\necho "$*" >> "${log}"\n${body}\n`);
+  chmodSync(path, 0o755);
+  return {
+    env: { PATH: '', T3_ACP_MCP_NODE: path },
+    calls: () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []),
+  };
+}
+
+const capabilitiesPath = () => join(home, '.config/orbit/capabilities.json');
+
+test('setup fetches the live T3 catalog once, reports host suggestions, and registers only the requested host', () => {
+  const bridge = fakeBridge();
+  const setup = jsonWithEnv(bridge.env, 'setup', '--host', 'codex', '--yes');
+  expect(bridge.calls()).toEqual(['acp-mcp-call orchestrator_capabilities {}']);
+  expect(setup.catalogSynced).toMatchObject({ ok: true, providers: 5 });
+  expect(JSON.parse(readFileSync(capabilitiesPath(), 'utf8')).providers).toEqual(livePayload.structuredContent.providers);
+  expect(setup.hostSuggestions).toEqual([
+    { host: 'codex', enabled: ['codex', 'codex-work'], disabled: [] },
+    { host: 'claude', enabled: [], disabled: ['claudeAgent'] },
+    { host: 'grok', enabled: ['grok'], disabled: [] },
+  ]);
+  expect(setup.hosts.map((h: Row) => h.host)).toEqual(['codex']);
+  expect(existsSync(join(home, '.claude'))).toBe(false);
+  expect(existsSync(join(home, '.grok'))).toBe(false);
+  expect(readdirSync(workspace)).toEqual([]);
+
+  const text = runWithEnv(bridge.env, 'setup', '--host', 'codex', '--yes').stdout;
+  expect(text).toContain('T3 providers enabled: codex(codex, codex-work), grok(grok)');
+});
+
+test('setup still succeeds without a live catalog and suggests nothing', () => {
+  const broken = fakeBridge(1);
+  const failed = jsonWithEnv(broken.env, 'setup', '--host', 'codex', '--yes');
+  expect(broken.calls()).toHaveLength(1);
+  expect(failed.catalogSynced.ok).toBe(false);
+  expect(failed.catalogSynced.error).toEqual(expect.any(String));
+  expect(failed.hostSuggestions).toEqual([]);
+  expect(failed.hosts.map((h: Row) => h.host)).toEqual(['codex']);
+  expect(existsSync(capabilitiesPath())).toBe(false);
+
+  const offline = json('setup', '--host', 'codex', '--yes');
+  expect(offline.catalogSynced).toEqual({ ok: false });
+  expect(offline.hostSuggestions).toEqual([]);
+});
+
+test('scripted setup ignores catalog suggestions: --all registers every host, and --yes keeps saved plus disk-detected hosts', () => {
+  const bridge = fakeBridge();
+  setConfigHosts(home, ['agents']);
+  const saved = jsonWithEnv(bridge.env, 'setup', '--yes');
+  expect(saved.hostSuggestions).toHaveLength(3);
+  expect(saved.hosts.map((h: Row) => h.host)).toEqual(['agents']);
+  expect(existsSync(join(home, '.grok'))).toBe(false);
+
+  const all = jsonWithEnv(bridge.env, 'setup', '--all', '--yes');
+  expect(all.hosts.map((h: Row) => h.host)).toEqual(['antigravity', 'codex', 'agents', 'claude', 'grok']);
+});
+
 test('setup stages bundle, flips current symlink, registers multi-host targets, and uninstalls cleanly', () => {
   const existing = { inherits: ['base'], entries: [{ path: '/another/skills' }] };
   const agConfig = seed('.gemini/config/skills.json', JSON.stringify(existing));
