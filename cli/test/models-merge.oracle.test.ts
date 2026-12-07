@@ -9,7 +9,8 @@
  * // → each cell from .orbit/config.json, else AGENTS.md, else the user profile, else the default
  * // → targetSource / effortSource name the layer that supplied that cell, else 'default'
  * // → 5 roles, 3 panels, project work types, then user-only work types
- * // → userTarget / userEffort are the user's own cells; options, fallbacks, onAllFailed from the first layer that sets them
+ * // → userTarget / userEffort are the user's own cells; options, fallbacks from the first layer that sets them
+ * // → onAllFailed from the layer whose Model cell won
  * // → returns for every set of valid files
  * getEffectiveAssignments(home, proj) // → configPath, source, activeProfile, hosts, config and project name what was loaded
  * resolveTask({ task: 'code', tries: 3, home, projectDir: proj }) // → each chosen cell's own "after 3 failed tries" value
@@ -29,9 +30,15 @@
  * cell's `, <value> after <n> failed tries`; a JSON `escalate` is one rule
  * `{after, target, effort, options}` or the cell form `{model, effort}`, whose
  * model part belongs to that layer's Model cell and effort part to its Effort cell.
+ * The escalation is part of the cell's value, so a JSON cell that holds only
+ * an escalation (`{target: 'x/y', escalate: {effort: {after: 2, effort:
+ * 'high'}}}`, as `orbit models set code x/y --escalate 2:effort=high` saves)
+ * is non-blank: its Effort is blank until try 2, then `high`.
  *
  * Per-cell precedence: for every row and cell, the value is the first
- * non-blank one in layer order, else the default (rules.md:89, :95). Source:
+ * non-blank one in layer order, else the default (rules.md:89, :95); a Model
+ * or Effort cell with a blank base and an escalation wins with its base blank
+ * (Model `inherit`, Effort none). Source:
  * `targetSource` and `effortSource` name the chosen cell's layer. Escalation
  * travels with its cell: a chosen cell steps up, with its options, once its own
  * n tries have failed, and a rule on a cell that lost never applies. Row set
@@ -39,10 +46,12 @@
  * user order (rules.md:95); the order between the two project sources is free.
  * No throw: valid files never make the merge throw. Row extras: `userTarget`
  * and `userEffort` are the user profile's own cells (setup reads them);
- * `options`, `fallbacks` and `onAllFailed` come from the first layer that sets
- * each, where a verifier Model of `other-family` sets `ask` and
- * `other-family, inherit` sets `inherit` in a layer that names no
- * onAllFailed; panel `entries` and arena's `judge` follow the chosen Model
+ * `options` and `fallbacks` come from the first layer that sets each;
+ * `onAllFailed` travels with the Model cell, from the layer that won it (its
+ * own onAllFailed, else `ask` for a verifier Model of `other-family` and
+ * `inherit` for `other-family, inherit`), so a later layer's
+ * `other-family, inherit` never makes a project's provider verifier fall back
+ * to native; panel `entries` and arena's `judge` follow the chosen Model
  * cell. Loaded files: configPath, source, activeProfile, hosts, config and
  * project name what was read. A panel's Use for is its built-in text,
  * `interrogate` and `arena` take no Effort, and arena's Model is one cell, so a
@@ -78,6 +87,7 @@ import { resolveTask } from '../src/resolve.js';
 
 const AUTHOR = 'Decision by Aayush (GitHub aayushbtw), 2026-12-07';
 const ADVISOR = 'Decision under rules.md by the advisor, 2026-12-07';
+const LEAD = 'Decision by the lead under Aayush\'s (GitHub aayushbtw) full-autonomy grant, 2026-12-07';
 
 // Domain terms. The role, panel and default texts are the built-in values of
 // plugin/rules.md (Workflow Defaults, Models) that `orbit models list` shows.
@@ -129,8 +139,9 @@ function arenaText(runners: readonly string[], judge: string): string {
 // History. A history is three optional layers and whether the project is found
 // from the working directory. Each value carries its layer's name (`orbit/a`,
 // `agents use`, `userx`), so a cell taken from the wrong layer shows. Blank is
-// ''. Legality lives in the shapes: an escalation (and its options) sits only
-// on a non-blank target cell, a layer spells a role once (canonical or alias),
+// ''. Legality lives in the shapes: an AGENTS.md escalation sits only on a
+// non-blank cell (the parser needs a base before the comma), a JSON one may sit
+// on a blank base, a layer spells a role once (canonical or alias),
 // and work-type names are unique per list. So the nearest invalid history, a
 // table with both `plan` and `advisor` (a duplicate the parser rejects), is out
 // of reach. Options and fallbacks are kinds, not objects, so every constructed
@@ -210,7 +221,7 @@ function jsonModelCellArb(t: Layer, role?: Role): fc.Arbitrary<JsonModelCell> {
     { arbitrary: fc.record({ base: fc.constant(''), esc: fc.constant(null), escOptions: fc.constant(null) }), weight: 3 },
     { arbitrary: fc.record({ base: fc.constantFrom(...modelBases(t, role)), esc: fc.constant(null), escOptions: fc.constant(null) }), weight: 3 },
     {
-      arbitrary: fc.record({ base: fc.constantFrom(...targets(t)), esc: optional(fc.constant(`${t}/big`), 4), escOptions: optional(fc.constantFrom<EscOptsKind>('mode', 'boost'), 2) }),
+      arbitrary: fc.record({ base: fc.constantFrom('', ...targets(t)), esc: optional(fc.constant(`${t}/big`), 4), escOptions: optional(fc.constantFrom<EscOptsKind>('mode', 'boost'), 2) }),
       weight: 2,
     },
   );
@@ -218,7 +229,7 @@ function jsonModelCellArb(t: Layer, role?: Role): fc.Arbitrary<JsonModelCell> {
 const jsonEffortCellArb: fc.Arbitrary<JsonEffortCell> = fc.oneof(
   { arbitrary: fc.record({ base: fc.constant(''), esc: fc.constant(null) }), weight: 3 },
   { arbitrary: fc.record({ base: fc.constantFrom(...EFFORTS), esc: fc.constant(null) }), weight: 3 },
-  { arbitrary: fc.record({ base: fc.constantFrom(...EFFORTS), esc: fc.constantFrom(...EFFORTS) }), weight: 1 },
+  { arbitrary: fc.record({ base: fc.constantFrom('', ...EFFORTS), esc: fc.constantFrom(...EFFORTS) }), weight: 1 },
 );
 const jsonRowFields = (t: Layer, role?: Role) => ({
   use: useArb(t), model: jsonModelCellArb(t, role), effort: jsonEffortCellArb,
@@ -377,10 +388,16 @@ function rowSpecs(v: Views): RowSpec[] {
   ];
 }
 
-function chosen(v: Views, task: string, cell: 'use' | 'model' | 'effort'): Layer | null {
-  return LAYERS.find((layer) => (v[layer].cells.get(task)?.[cell] ?? '') !== '') ?? null;
+type CellName = 'use' | 'model' | 'effort';
+/** A cell is non-blank when it has a base value or, for Model and Effort, an escalation (rules.md:89: the escalation is part of the cell). */
+function filled(c: Cells | undefined, cell: CellName): boolean {
+  if (!c) return false;
+  return c[cell] !== '' || (cell === 'model' && c.modelEsc !== null) || (cell === 'effort' && c.effortEsc !== null);
 }
-/** The first layer's value that `sets` accepts (rules.md:89 cell rule for options, fallbacks and onAllFailed). */
+function chosen(v: Views, task: string, cell: CellName): Layer | null {
+  return LAYERS.find((layer) => filled(v[layer].cells.get(task), cell)) ?? null;
+}
+/** The first layer's value that `sets` accepts (rules.md:89 cell rule for options and fallbacks). */
 function firstSet<T>(v: Views, task: string, get: (c: Cells) => T | null, sets: (value: T) => boolean): T | null {
   for (const layer of LAYERS) {
     const cell = v[layer].cells.get(task);
@@ -433,7 +450,7 @@ function expectedRows(v: Views): ExpectedRow[] {
       task,
       kind: spec.kind,
       use: u ? v[u].cells.get(task)!.use : spec.use,
-      target: mc ? mc.model : spec.model,
+      target: mc?.model || spec.model,
       targetSource: m ?? 'default',
       effort: ec ? ec.effort : '',
       effortSource: e ?? 'default',
@@ -441,7 +458,7 @@ function expectedRows(v: Views): ExpectedRow[] {
       effortEsc: ec?.effortEsc ?? null,
       options: firstSet(v, task, (c) => c.options, (o) => Object.keys(o).length > 0) ?? {},
       fallbacks: firstSet(v, task, (c) => c.fallbacks, (f) => f.length > 0) ?? [],
-      onAllFailed: firstSet(v, task, (c) => c.onAllFailed, () => true),
+      onAllFailed: mc?.onAllFailed ?? null,
       // The user's own cells (plugin/skills/setup/SKILL.md:62, :88); arena's is its runners.
       userTarget: uc ? (task === 'arena' ? listText(uc.panelEntries) : uc.model) : '',
       userEffort: spec.takesEffort ? uc?.effort ?? '' : '',
@@ -541,7 +558,16 @@ function escalatingRows(v: Views) {
 
 const STATE_TESTS = {
   'agents-blank-over-user': (_h: History, v: Views) => v.agents.workTypes.some((name) => (['model', 'use'] as const).some((cell) => (
-    v.agents.cells.get(name)?.[cell] === '' && (v.user.cells.get(name)?.[cell] ?? '') !== '' && (v.orbit.cells.get(name)?.[cell] ?? '') === ''))),
+    !filled(v.agents.cells.get(name), cell) && filled(v.user.cells.get(name), cell) && !filled(v.orbit.cells.get(name), cell)))),
+  'escalation-only-cell': (_h: History, v: Views) => escalatingRows(v).some((r) => (['model', 'effort'] as const).some((cell) => {
+    const won = cell === 'model' ? r.m : r.e;
+    const c = cell === 'model' ? r.mc : r.ec;
+    return won !== null && c?.[cell] === '' && LAYERS.slice(LAYERS.indexOf(won) + 1).some((l) => (v[l].cells.get(r.task)?.[cell] ?? '') !== '');
+  })),
+  'policy-off-model-layer': (_h: History, v: Views) => [...ROLES, ...workTypeNames(v)].some((task) => {
+    const m = chosen(v, task, 'model');
+    return m !== null && v[m].cells.get(task)!.onAllFailed === null && LAYERS.some((l) => l !== m && (v[l].cells.get(task)?.onAllFailed ?? null) !== null);
+  }),
   'role-cell-per-layer': (_h: History, v: Views) => ROLES.some((role) => {
     const layers = [chosen(v, role, 'model'), chosen(v, role, 'effort'), chosen(v, role, 'use')];
     return layers.every((l) => l !== null) && new Set(layers).size === 3;
@@ -801,6 +827,26 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
       };
     },
   },
+  // `orbit models set code orbit/a --escalate <n>:effort=high` over a user Effort, and a work type whose
+  // project Model is only `escalate.model` over a user Model.
+  'escalation-only-cell': {
+    enters: ['escalation-only-cell'],
+    build: (base) => {
+      const n = baseAfter(base, 2);
+      const orbit = jsonWithout(base.orbit ?? emptyJson(), 'writing');
+      const user = jsonUserOf(base);
+      return {
+        ...base,
+        orbit: {
+          ...orbit,
+          roles: { ...orbit.roles, code: jsonRow('', 'orbit/a', effortCell('', 'high'), { after: n }) },
+          workTypes: [{ name: 'writing', ...jsonRow('', target('', 'orbit/big'), '', { form: 'cell', after: n }) }, ...orbit.workTypes],
+        },
+        agents: base.agents && { ...base.agents, roles: { ...base.agents.roles, code: null } },
+        user: { ...user, roles: { ...user.roles, code: jsonRow('', 'user/a', 'max') } },
+      };
+    },
+  },
   'json-cell-form': {
     enters: ['json-cell-form'],
     build: (base) => {
@@ -941,6 +987,21 @@ const CONSTRUCTED: Record<string, { enters: State[]; build: (base: History) => H
     }),
   },
   'via-cwd': { enters: ['via-cwd'], build: (base) => ({ ...base, viaCwd: true }) },
+  // A project's provider verifier over an AGENTS.md `other-family, inherit`, and an onAllFailed on a blank Model.
+  'policy-off-model-layer': {
+    enters: ['policy-off-model-layer'],
+    build: (base) => {
+      const orbit = base.orbit ?? emptyJson();
+      const agents = readAgents(base);
+      const user = jsonUserOf(base);
+      return {
+        ...base,
+        orbit: { ...orbit, roles: { ...orbit.roles, verifier: jsonRow('', 'orbit/a', ''), gitops: jsonRow('', '', '', { onAllFailed: 'hold' }) } },
+        agents: { ...agents, roles: { ...agents.roles, verifier: mdRow('', md('other-family, inherit'), md('')), gitops: null } },
+        user: { ...user, roles: { ...user.roles, gitops: jsonRow('', 'user/a', '') } },
+      };
+    },
+  },
   'row-extras': {
     enters: ['empty-options-first', 'fallbacks-two-layers', 'verifier-family-json', 'on-all-failed-explicit'],
     build: (base) => {
@@ -1390,26 +1451,26 @@ const editRow = (task: string, edit: Partial<ObservedRow>) => corruptAt<Observed
 
 const resolvePlan = (history: History): Plan => ({ history, probes: probesOf(history) });
 
-const SHARED_LIMITS = 'Not generated: malformed files (bad JSON, wrong shapes, a wrong version, a non-object profile), duplicate Models rows, invalid panel seats, an escalation with an empty value, a JSON escalate part on a blank cell, provider-native effort tokens and bare model aliases as role Models; so projectConfigError, legacyConfigError and the duplicate-row error are judged only absent. Values come from small per-layer pools (two targets, one escalated target, the five standard efforts, n from 1 to 4, four work-type names, three option sets). Not observed: the escalate field\'s shape.';
+const SHARED_LIMITS = 'Not generated: malformed files (bad JSON, wrong shapes, a wrong version, a non-object profile), duplicate Models rows, invalid panel seats, an escalation with an empty value, provider-native effort tokens and bare model aliases as role Models; so projectConfigError, legacyConfigError and the duplicate-row error are judged only absent. Values come from small per-layer pools (two targets, one escalated target, the five standard efforts, n from 1 to 4, four work-type names, three option sets). Not observed: the escalate field\'s shape.';
 
 const CELL_STATES = [
   'agents-blank-over-user', 'role-cell-per-layer', 'model-from-later-layer', 'panel-falls-through', 'panel-use-cell', 'panel-effort-cell', 'alias-row',
   'orbit-absent', 'agents-absent', 'user-absent', 'no-layers', 'spare-profile', 'agents-decoy-table',
   'agents-unread-placement', 'agents-unread-header', 'agents-terminator', 'agents-table-end', 'agents-tight',
   'legacy-user', 'claude-legacy-user', 'legacy-decoy', 'active-absent', 'hosts-present', 'active-missing',
-  'task-key-work-type', 'task-key-shadowed', 'json-alias-key', 'seat-aliases', 'via-cwd',
+  'task-key-work-type', 'task-key-shadowed', 'json-alias-key', 'seat-aliases', 'via-cwd', 'escalation-only-cell',
 ] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
   id: 'models-merge-cell-precedence',
   owns: ['src/config.ts#getEffectiveAssignments', 'src/config.ts#rowsToProfile'],
   law: {
-    statement: 'For every role, panel and work-type row and every cell (Model, Use for, Effort), the effective value is the first non-blank value from .orbit/config.json, then the AGENTS.md `## Workflow` > `### Models` table, then the user\'s active profile (config.json, else the legacy models.md), else the default: Model `inherit` (other-family `inherit`, interrogate `judgment, other-family`, arena runners judgment, code and judge other-family), a role\'s built-in Use for or a work type\'s own name, blank Effort. A table outside `### Models` of `## Workflow`, under another header or divider, or after a line that ends the table is no layer; a JSON `tasks` key that names a work type is that work type unless the layer\'s workTypes names it, and a role key may be its alias. A panel\'s Use for is always its built-in text, interrogate and arena always have a blank Effort, and a seat spelled by a legacy role alias may show as written or as its role.',
-    authority: `plugin/rules.md:89 ("Each cell comes from the project's .orbit/config.json, else its AGENTS.md table, else that user-wide profile, else the default. An empty cell, a missing row and a missing table all fall through to the next source.") and :95 ("For a row in both tables, resolve Use for, Model and Effort cell by cell."). ${AUTHOR}: every cell of every row merges this way. Panel Use for, under rules.md:95 ("Panels name their roles, so they never take a work type"; the JSON config has no field for it). interrogate and arena Effort, under docs/guide/08-make-it-fit.md:64 and docs/cli.md:80 (each seat takes @<effort>; the CLI refuses --effort on them). Seat aliases, under docs/cli.md:54 ("Legacy aliases plan, hard, verify, and fast also resolve"), which names no spelling for orbit models list.`,
+    statement: 'For every role, panel and work-type row and every cell (Model, Use for, Effort), the effective value is the first non-blank value from .orbit/config.json, then the AGENTS.md `## Workflow` > `### Models` table, then the user\'s active profile (config.json, else the legacy models.md), else the default: Model `inherit` (other-family `inherit`, interrogate `judgment, other-family`, arena runners judgment, code and judge other-family), a role\'s built-in Use for or a work type\'s own name, blank Effort. A Model or Effort cell that holds only an escalation (a JSON `escalate` part on a blank base) is non-blank: it is chosen, with its base blank (Model `inherit`, Effort none). A table outside `### Models` of `## Workflow`, under another header or divider, or after a line that ends the table is no layer; a JSON `tasks` key that names a work type is that work type unless the layer\'s workTypes names it, and a role key may be its alias. A panel\'s Use for is always its built-in text, interrogate and arena always have a blank Effort, and a seat spelled by a legacy role alias may show as written or as its role.',
+    authority: `plugin/rules.md:89 ("Each cell comes from the project's .orbit/config.json, else its AGENTS.md table, else that user-wide profile, else the default. An empty cell, a missing row and a missing table all fall through to the next source.") and :95 ("For a row in both tables, resolve Use for, Model and Effort cell by cell."). ${AUTHOR}: every cell of every row merges this way. ${LEAD}, from rules.md:89 ("A work type's cell may add \`, <value> after <n> failed tries\`": the escalation is part of the cell's value): a cell holding only an escalation is non-blank. Panel Use for, under rules.md:95 ("Panels name their roles, so they never take a work type"; the JSON config has no field for it). interrogate and arena Effort, under docs/guide/08-make-it-fit.md:64 and docs/cli.md:80 (each seat takes @<effort>; the CLI refuses --effort on them). Seat aliases, under docs/cli.md:54 ("Legacy aliases plan, hard, verify, and fast also resolve"), which names no spelling for orbit models list.`,
     limits: `${SHARED_LIMITS} Arena's Model is one cell shown as \`runners=[...] judge=...\`, so a cell naming only a judge keeps the default runners. AGENTS.md drops an Effort or Use for cell on a panel row without a warning; whether it should warn is not judged. A work type with no Model cell shows \`inherit\`; whether the lead then runs it on \`code\` (rules.md:95, "A work type's empty Model is the code model") is outside this oracle. Whether a seat alias shows as written or as its role is not judged.`,
   },
   histories: histories([
     'agents-blank-over-user', 'role-cell-per-layer', 'model-from-later-layer', 'panel-cells', 'alias-row', 'orbit-absent', 'agents-absent', 'user-absent', 'no-layers', 'decoys',
-    ...Object.keys(AGENTS_SHAPES), 'legacy-user', 'claude-legacy-user', 'active-absent', 'active-missing', 'json-task-keys', 'seat-aliases', 'via-cwd',
+    ...Object.keys(AGENTS_SHAPES), 'legacy-user', 'claude-legacy-user', 'active-absent', 'active-missing', 'json-task-keys', 'seat-aliases', 'via-cwd', 'escalation-only-cell',
   ], CELL_STATES, 30),
   resolve: resolvePlan,
   model,
@@ -1425,7 +1486,7 @@ oracleProperty<History, Expected, Plan>({
   work: { ratio: 1 },
 });
 
-const SOURCE_STATES = ['model-from-later-layer', 'role-cell-per-layer', 'agents-blank-over-user', 'alias-row', 'user-only-work-type', 'legacy-user', 'task-key-work-type'] as const satisfies readonly State[];
+const SOURCE_STATES = ['model-from-later-layer', 'role-cell-per-layer', 'agents-blank-over-user', 'alias-row', 'user-only-work-type', 'legacy-user', 'task-key-work-type', 'escalation-only-cell'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
   id: 'models-merge-source',
   owns: ['src/config.ts#getEffectiveAssignments', 'src/config.ts#rowsToProfile'],
@@ -1434,7 +1495,7 @@ oracleProperty<History, Expected, Plan>({
     authority: `cli/test/cli.test.ts:390 (advisor's targetSource is AGENTS.md and its effortSource the user config); plugin/rules.md:89. ${AUTHOR}: each cell's source is the layer of that cell.`,
     limits: `${SHARED_LIMITS} Use for has no source field, so its layer is judged only through its value (per-cell precedence). The three user files all count as the user layer here; which one supplied it is judged by the loaded law.`,
   },
-  histories: histories(['model-from-later-layer', 'role-cell-per-layer', 'agents-blank-over-user', 'alias-row', 'user-only-work-type', 'legacy-user', 'json-task-keys'], SOURCE_STATES, 30),
+  histories: histories(['model-from-later-layer', 'role-cell-per-layer', 'agents-blank-over-user', 'alias-row', 'user-only-work-type', 'legacy-user', 'json-task-keys', 'escalation-only-cell'], SOURCE_STATES, 30),
   resolve: resolvePlan,
   model,
   reached: reachOf(SOURCE_STATES),
@@ -1453,16 +1514,16 @@ oracleProperty<History, Expected, Plan>({
 // carries in any layer, so a rule applied a try early or late, from a shadowed
 // cell, or at another cell's n shows at some probe.
 
-const ESCALATION_STATES = ['split-escalation', 'agents-differing-n', 'json-shared-rule', 'json-cell-form', 'shadowed-escalation', 'escalation-options', 'options-only-rule'] as const satisfies readonly State[];
+const ESCALATION_STATES = ['split-escalation', 'agents-differing-n', 'json-shared-rule', 'json-cell-form', 'shadowed-escalation', 'escalation-options', 'options-only-rule', 'escalation-only-cell'] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
   id: 'models-merge-escalation',
   owns: ['src/config.ts#getEffectiveAssignments', 'src/config.ts#rowsToProfile'],
   law: {
-    statement: 'For every role and work-type row and every try count, resolveTask runs on the chosen Model cell\'s escalated value once that cell\'s own n tries have failed and on its base value before, with the row\'s options plus that escalation\'s options on a provider target, and asks for the chosen Effort cell\'s escalated effort on the same terms; an escalation written on a cell that lost the precedence never applies. An AGENTS.md cell carries its own `, <value> after <n> failed tries`; a JSON `escalate` is one rule `{after, target, effort, options}` whose target and options belong to that layer\'s Model cell and effort to its Effort cell at the shared after, or the cell form `{model: {after, target, options}, effort: {after, effort}}` with each part at its own after. A part with options and no target keeps the base target.',
-    authority: `plugin/rules.md:89 ("A work type's cell may add \`, <value> after <n> failed tries\`, and that value holds once n tries at the unit have failed."), under which each escalating cell keeps its own n. ${AUTHOR}: an escalation applies only when the cell it is written in is chosen, for roles as well as work types. Row options, under rules.md:89 cell rule (${ADVISOR}: options come from the first layer that sets them).`,
+    statement: 'For every role and work-type row and every try count, resolveTask runs on the chosen Model cell\'s escalated value once that cell\'s own n tries have failed and on its base value before, with the row\'s options plus that escalation\'s options on a provider target, and asks for the chosen Effort cell\'s escalated effort on the same terms; an escalation written on a cell that lost the precedence never applies. An AGENTS.md cell carries its own `, <value> after <n> failed tries`; a JSON `escalate` is one rule `{after, target, effort, options}` whose target and options belong to that layer\'s Model cell and effort to its Effort cell at the shared after, or the cell form `{model: {after, target, options}, effort: {after, effort}}` with each part at its own after. A part with options and no target keeps the base target. A JSON part on a blank base makes its cell the chosen one, so it applies over a later layer\'s base value, stepping up from a blank base (Model `inherit`, no effort).',
+    authority: `plugin/rules.md:89 ("A work type's cell may add \`, <value> after <n> failed tries\`, and that value holds once n tries at the unit have failed."), under which each escalating cell keeps its own n. ${AUTHOR}: an escalation applies only when the cell it is written in is chosen, for roles as well as work types. ${LEAD}: a cell holding only an escalation is non-blank, so it is chosen (\`orbit models set code x/y --escalate 2:effort=high\` asks for high at try 2). Row options, under rules.md:89 cell rule (${ADVISOR}: options come from the first layer that sets them).`,
     limits: `${SHARED_LIMITS} resolveTask runs without a T3 catalog, so availability, family checks and the effort option's mapping are not judged; the observation is the resolved target (inherit, an alias, or provider/model), requestedEffort, and the options on a provider target. Panels take no escalation, and a row whose Model in any layer is a roster (the verifier's other-family) is not probed.`,
   },
-  histories: histories(['split-escalation', 'agents-differing-n', 'json-shared-rule', 'json-cell-form', 'shadowed-escalation', 'escalation-options', 'options-only-rule'], ESCALATION_STATES, 12),
+  histories: histories(['split-escalation', 'agents-differing-n', 'json-shared-rule', 'json-cell-form', 'shadowed-escalation', 'escalation-options', 'options-only-rule', 'escalation-only-cell'], ESCALATION_STATES, 12),
   resolve: resolvePlan,
   model,
   reached: reachOf(ESCALATION_STATES),
@@ -1529,21 +1590,22 @@ oracleProperty<History, Expected, Plan>({
 });
 
 // The model reads row extras from the same views: the user view's own cells,
-// and the first layer whose options, fallbacks or onAllFailed is set.
+// the first layer whose options or fallbacks is set, and the chosen Model
+// cell's onAllFailed.
 
 const EXTRAS_STATES = [
-  'empty-options-first', 'fallbacks-two-layers', 'verifier-family-json', 'on-all-failed-explicit', 'legacy-user', 'active-missing', 'json-bare',
+  'empty-options-first', 'fallbacks-two-layers', 'verifier-family-json', 'on-all-failed-explicit', 'policy-off-model-layer', 'legacy-user', 'active-missing', 'json-bare',
   'role-cell-per-layer', 'panel-falls-through', 'seat-aliases',
 ] as const satisfies readonly State[];
 oracleProperty<History, Expected, Plan>({
   id: 'models-merge-row-extras',
   owns: ['src/config.ts#getEffectiveAssignments', 'src/config.ts#rowsToProfile'],
   law: {
-    statement: 'For every row, userTarget and userEffort are the user active profile\'s own Model and Effort for that row (\'\' when it has none; other-family: its entries joined by \', \' and its Effort; interrogate: its seats joined; arena: its runners joined; interrogate and arena userEffort \'\'). options, fallbacks and onAllFailed each come from the first layer that sets them (a non-empty value), else {}, [] and absent; in a layer that names no onAllFailed, a verifier Model of `other-family` sets `ask` and `other-family, inherit` sets `inherit`. Panel entries are the chosen Model cell\'s list (other-family and interrogate) or runners (arena), else the default list (other-family none, interrogate judgment and other-family, arena judgment and code), and arena\'s judge is the chosen cell\'s judge, else other-family.',
-    authority: `${ADVISOR}: these rules. userTarget and userEffort, under plugin/skills/setup/SKILL.md:62 and :88 (setup reads userTarget on the other-family and verifier rows). options, fallbacks and onAllFailed, under plugin/rules.md:89 (the cell rule, what roles always did). The verifier's onAllFailed, under rules.md:89 (verifier bullet: "It falls back to a native verifier only when the verifier Model is other-family, inherit") and plugin/docs/harness/t3-seats.md. Entries and judge follow the chosen Model cell, under per-cell precedence.`,
+    statement: 'For every row, userTarget and userEffort are the user active profile\'s own Model and Effort for that row (\'\' when it has none; other-family: its entries joined by \', \' and its Effort; interrogate: its seats joined; arena: its runners joined; interrogate and arena userEffort \'\'). options and fallbacks each come from the first layer that sets them (a non-empty value), else {} and []. onAllFailed comes from the layer whose Model cell is chosen: its own onAllFailed, else, for the verifier, `ask` for a Model of `other-family` and `inherit` for `other-family, inherit`, else absent; an onAllFailed in any other layer never applies. Panel entries are the chosen Model cell\'s list (other-family and interrogate) or runners (arena), else the default list (other-family none, interrogate judgment and other-family, arena judgment and code), and arena\'s judge is the chosen cell\'s judge, else other-family.',
+    authority: `${ADVISOR}: these rules. userTarget and userEffort, under plugin/skills/setup/SKILL.md:62 and :88 (setup reads userTarget on the other-family and verifier rows). options and fallbacks, under plugin/rules.md:89 (the cell rule, what roles always did). onAllFailed, under rules.md:89 (verifier bullet: "It falls back to a native verifier only when the verifier Model is other-family, inherit") and plugin/docs/harness/t3-seats.md; ${LEAD}: onAllFailed travels with the Model cell, so a provider verifier a project chose never falls back to native because a later layer says \`other-family, inherit\`. Entries and judge follow the chosen Model cell, under per-cell precedence.`,
     limits: `${SHARED_LIMITS} Whether a seat alias shows as written or as its role is not judged. Panels never carry options, fallbacks or onAllFailed.`,
   },
-  histories: histories(['row-extras', 'legacy-user', 'active-missing', 'json-bare', 'role-cell-per-layer', 'panel-cells', 'seat-aliases'], EXTRAS_STATES, 30),
+  histories: histories(['row-extras', 'policy-off-model-layer', 'legacy-user', 'active-missing', 'json-bare', 'role-cell-per-layer', 'panel-cells', 'seat-aliases'], EXTRAS_STATES, 30),
   resolve: resolvePlan,
   model,
   reached: reachOf(EXTRAS_STATES),
