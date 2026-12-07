@@ -43,7 +43,7 @@ jobs:
       - name: Orbit CLI
         working-directory: cli
         run: npm ci && npm run check && npm run build && npm test
-      - name: Version bump tests
-        run: bash tests/version-bump.test.sh
-      - name: Version bump
-        run: bash tests/version-bump.sh origin/main
+      - name: Changesets checker tests
+        run: bash tests/changesets.test.sh
+      - name: Every feat or fix to plugin/ or cli/src adds a changeset
+        run: bash tests/changesets.sh origin/main

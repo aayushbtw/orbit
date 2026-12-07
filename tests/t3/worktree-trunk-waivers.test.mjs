@@ -229,9 +229,9 @@ test('#130 trunk docs use the resolved <trunk> and pass baseRef to t3_worktree_h
   has('workflowBlock', '- Trunk:', '`origin/HEAD`', '`git ls-remote --symref origin HEAD`');
 });
 
-test('#137 /update-skills resolves its checkout, bumps every version file and reports unreplayable edits', () => {
+test('#137 /update-skills resolves its checkout, adds a changeset and reports unreplayable edits', () => {
   assert.doesNotMatch(docs.updateSkills, /~\/Projects\/orbit/, 'no hardcoded checkout path');
-  has('updateSkills', '`git rev-parse --show-toplevel`', '`plugin/manifest.json`', '`cli/package.json`', '`cli/package-lock.json`', '`CHANGELOG.md`', 'tests/version-bump.sh', 'could not be replayed');
+  has('updateSkills', '`git rev-parse --show-toplevel`', '`cli/.changeset/`', '`docs/releases.md`', 'could not be replayed');
 });
 
 const boundStatus = { worktreePath: '/tmp/wt/fix-login', branch: 'fix/login' };

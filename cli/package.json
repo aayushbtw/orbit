@@ -18,6 +18,7 @@
     "build": "vp pack",
     "check": "tsc --noEmit",
     "prepack": "npm run build",
+    "release": "GITHUB_TOKEN=$(gh auth token) changeset version && node scripts/sync-version.mjs && npm install --package-lock-only --ignore-scripts",
     "test": "vp test run"
   },
   "dependencies": {
@@ -25,6 +26,8 @@
     "commander": "15.1.0"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "@tanstack/oracles": "^0.0.1",
     "@types/node": "^22.0.0",
     "fast-check": "^4.11.0",
