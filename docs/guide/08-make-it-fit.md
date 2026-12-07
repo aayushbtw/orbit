@@ -1,26 +1,30 @@
 # Make orbit fit your project
 
-Orbit's defaults assume a [Vite+](https://viteplus.dev) project that lands each change straight onto `main`. When your project differs, you write the difference down once, in files that Claude and its subagents read on their own.
+Orbit defaults to a [Vite+](https://viteplus.dev) project that lands changes straight onto `<trunk>`. When your project differs, record the differences once in config files that the lead and its subagents load automatically.
 
 ## Write the differences in a Workflow block
 
-An instruction you type in chat lasts one session. A fresh subagent sees only the brief Claude writes for it, so your instruction reaches the subagent only if Claude carries it over. A `## Workflow` block in the project's AGENTS.md holds the difference for every task. Every flow reads it, and Claude copies the entries for a delegate's paths into that delegate's brief.
+Chat instructions last one session and reach subagents only if copied into their briefs. A `## Workflow` block in the project's `AGENTS.md` applies to every task. You can scaffold one with `orbit init` (add `--config` to also create `.orbit/config.json`) or start from [`plugin/skills/setup/workflow-block.md`](../../plugin/skills/setup/workflow-block.md).
 
 Without a block, orbit uses these defaults:
 
 - **Check.** `vpr check`, then `vpr build` and `vpr test` if those scripts exist.
-- **Land.** `main`. Each change gets its own worktree off `origin/main`, and Shipping fast-forwards `main` to it.
-- **Review.** `/interrogate` runs before shipping when the design is contested.
-- **Parallel.** At most 4 agents that build, test or run the app run at once. Read-only agents don't count.
-- **Models.** No work types, and every role runs on your session model, or `CLAUDE_CODE_SUBAGENT_MODEL` when it is set. Prose delegates, such as a docs unit, run on the `judgment` model. Code delegates tier by difficulty, so the hardest also run on the `judgment` model and the rest on the `code` model. The `judgment` model also runs one side of each two-model panel, autopilot owners and the `how` explainer. The `code` model also runs the other side, swarm workers and `/recall`'s source investigators. gitops runs at `low`, and the verifier and the advisor at `high`, each from its agent file.
+- **Land.** `main`, which works in a branch off `origin/<trunk>` and fast-forwards `<trunk>` on ship.
+- **Trunk.** Resolved from `origin/HEAD`, then `git ls-remote --symref origin HEAD`, then `main`.
+- **Verification skill.** Searched in `.agents/skills/verify-*/`, then `.claude/skills/verify-*/`, then other root-level `skills/verify-*/` folders.
+- **Review.** `/interrogate` runs before shipping when a design is contested.
+- **Parallel.** At most 4 build, test, or run agents at once. Read-only agents do not count.
+- **Models.** Every role inherits the session model, with prose and hardest code units tiered to `judgment` and other code units to `code`.
 
-The block lists only what differs. Start from [`plugin/skills/setup/workflow-block.md`](../../plugin/skills/setup/workflow-block.md), paste it into AGENTS.md, and delete every line that doesn't apply. The template says not to create a CLAUDE.md for it. Here is a block for a project that opens PRs, has two folders with their own conventions, and routes two kinds of work to their own models:
+List only what differs from the defaults:
 
 ```md
 ## Workflow
 
 - Check: `vpr check`, `vpr test`, then `vpr e2e`.
 - Land: `pr`, rebase merge.
+- Trunk: `develop`.
+- Verification skill: `tools/verify-app/`.
 - Before code: `src/db/: docs/migrations.md`; `src/ui/: docs/components.md`
 - Review also checks: `docs/security.md`.
 
@@ -28,217 +32,100 @@ The block lists only what differs. Start from [`plugin/skills/setup/workflow-blo
 
 | Task | Use for | Model | Effort |
 | --- | --- | --- | --- |
-| `migrations` | Schema changes and data migrations under `src/db/` | opus | high |
-| `ui-copy` | Text and style edits inside one component | sonnet | low |
-| `code` | | sonnet | |
+| `migrations` | Schema changes and data migrations under `src/db/` | claudeAgent/claude-opus-5-5 | high |
+| `ui-copy` | Text and style edits inside one component | claudeAgent/claude-sonnet-5-5 | low |
+| `code` | | claudeAgent/claude-sonnet-5-5 | |
 ```
 
-Each line does one job:
+`Before code` entries are copied verbatim into every matching code delegate's brief and passed to `/interrogate`. `Review also checks` is read during planning and diff reviews.
 
-| Line | What it sets | Who reads it |
-| --- | --- | --- |
-| Check | The command that proves a change is sound | The flows' verify steps. Under Land `main`, Shipping runs it in place of CI. |
-| Land | `pr` to land through pull requests, plus the merge method if it isn't squash | Opening a PR opens the PR, Babysit drives it to merge-ready, and Shipping merges it. Under either setting, a fresh verifier passes the change before it lands. |
-| Before code | Guidance for writing code under a path, as `<path>: <source>` entries separated by `;`. A source is a file to read, or a command that prints a skill or its path. | Each code delegate under that path, copied word for word into its brief. Also read before editing and provided to `/interrogate`. |
-| Review also checks | Docs to read when reviewing. Scope one to a path with `src/server/: <source>`. | Shipping diff review and `/interrogate` |
-| Models | A `### Models` table with Task, Use for, Model and Effort columns. Each row is a work type of your own or one of orbit's six roles, `gitops`, `verifier`, `advisor`, `judgment`, `code` and `other-family`. An empty cell takes the same cell from Orbit's [user-wide configuration](../cli.md), else the default. | Every subagent Claude spawns, except Comment Sicko and a step that names its own model or effort, such as `/recall`. [Route work by work type](#route-work-by-work-type) explains how Claude picks a row. |
-
-Before code is the line that goes into the brief of the agent writing the code. Put guidance there that code under a path must follow. Put a doc in Review also checks when it matters for the plan and the review but not for each edit.
-
-Your own CLAUDE.md and `settings.json` stay yours. Orbit's rules load on their own at the start of every Claude Code session. A lead outside Claude Code loads them through the `rules` skill. The Workflow block adjusts the rules for one project.
+Every provider loads orbit the same way. `orbit setup` and `orbit hosts sync` write a marked block into each host's user-wide instructions file so the lead loads the `rules` skill before its first reply. Your own project instructions stay untouched, and the Workflow block adjusts only this repo.
 
 ## Route work by work type
 
-Without work types, Claude decides which units are hard, and only those go to the `judgment` model. A Models table lets the project name its own kinds of work, called work types, and give each one a model and an effort. Here is the table from a game project, which sends shader math to Opus and number tuning to Sonnet at a low effort:
+Model routing checks three sources in order. Project `.orbit/config.json` comes first, then project `AGENTS.md` `### Models`, then the active user profile in `~/.config/orbit/config.json`. Manage user profiles and settings with `orbit models` and `orbit profile` (see [Orbit CLI](../cli.md)). An empty cell or missing row falls through to the next source, then to orbit's defaults.
+
+A `### Models` table defines custom work types alongside orbit's built-in roles (`gitops`, `verifier`, `advisor`, `judgment`, `code`, `other-family`) and custom panel rows (`interrogate`, `arena`):
 
 ```md
 ### Models
 
 | Task | Use for | Model | Effort |
 | --- | --- | --- | --- |
-| `shader-math` | Shader and camera math, render bugs | opus | high, xhigh after 2 failed tries |
-| `look-review` | Reviewing screenshots and judging the look | opus | medium |
-| `data-tuning` | Skill, item and enemy Resources, numbers, the input map | sonnet | low |
-| `docs` | Docs and plan edits | sonnet | low |
-| `phase-planning` | Phase planning and design calls | opus | high |
-| `cross-file-system` | A system across files: combat, enemy AI, saving, skill tree, collision layers | opus | high |
-| `single-file-feature` | A feature inside one file: interact key, dummy, HUD | sonnet | medium |
+| `shader-math` | Shader and camera math, render bugs | claudeAgent/claude-opus-5-5 | high, xhigh after 2 failed tries |
+| `data-tuning` | Item and enemy data, input maps | claudeAgent/claude-sonnet-5-5 | low |
+| `interrogate` | | judgment, codex/gpt-6.2-sol@high | |
+| `arena` | | judgment, code, judge = other-family | |
 ```
 
-Each column does one job:
-
-- **Task** names the row in kebab case. Six names are orbit's roles, which are `gitops`, `verifier`, `advisor`, `judgment`, `code` and `other-family`. A row with one of those names changes only that role. Every other row is a work type.
-- **Use for** names the work the row covers. Claude reads it to match a unit to a row.
-- **Model** is `inherit` or one target, `<providerInstanceId>/<model>`. `inherit` passes no model, so the spawn runs on your session model, and every role defaults to it. A bare alias such as `opus` still passes as the model when the lead's subagent tool takes it, as a Claude lead's does. Fable's safeguards block most cybersecurity work, such as penetration testing and exploit generation, and an older Opus answers in its place. On a security project, keep Fable off rows whose work is security. The `other-family` row's Model is an ordered list of providers, and the `verifier` row's Model may be `other-family` or `other-family, inherit` ([Give the panels a second family in T3 Code](#give-the-panels-a-second-family-in-t3-code)). Any row's Model may also be one target, `<providerInstanceId>/<model>`, which runs that row's spawns on that provider's model ([Run a row on another provider](../t3-code.md#run-a-row-on-another-provider)).
-- **Effort** is `low`, `medium`, `high`, `xhigh` or `max`.
-
-Each cell comes from the project's table, else from the same cell of Orbit's [user-wide configuration](../cli.md), else from the default. An empty cell, a missing row and a missing table all fall through to the next source. The game has no role rows, so its roles keep orbit's defaults. Commits already run at `low` from gitops's agent file. A role row changes only the cells it fills, as the `code` row in [Give the panels a second model](#give-the-panels-a-second-model) shows.
+- **Task** names a role, a panel slot, or a custom work type in kebab case.
+- **Use for** describes what work matches the row. Row order breaks ties, so place narrow rows above broad ones.
+- **Model** is `inherit` or a `<providerInstanceId>/<model>` target. On `other-family` it is an ordered list of providers or targets. On `interrogate` and `arena` it is a comma-separated list of seats (`role`, `other-family`, or `<provider>/<model>[@effort]`), with `judge = <seat>` for arena's judge.
+- **Effort** is `low`, `medium`, `high`, `xhigh`, `max`, or a value the target model supports. Leave it empty on `interrogate` and `arena`, where each seat takes `@<effort>`.
 
 ### See which row a spawn takes
-
-Before each spawn, Claude asks three questions in order. The first yes decides the spawn's model and effort, and with no yes the unit tiers by difficulty.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/guide-models-dark.svg">
   <img alt="Claude asks three questions before each spawn, with a fallback when every answer is no. If the step picks its own model or effort, such as recall's haiku or the trail reviewer's tier, the spawn keeps it. Else, if the spawn names a role (gitops, verifier, advisor, judgment, code or other-family), it takes that role's row, where an empty cell falls through to the user file, else the default. Else, if a work type fits the poteto-agent unit, it takes that work type's row, which can step up after n failed tries. Else Claude tiers by difficulty, with the hardest change or prose on judgment and the rest on code, and when the project has work types the reply names the unit so you can add a row." src="../diagrams/guide-models-light.svg">
 </picture>
 
-1. A step that names its own model or effort keeps it. `/recall`'s fan-out runs on the `code` model at `low`, and the trail reviewer in `show-me-your-work` picks its own model.
-2. A spawn that names a role takes that role's row. gitops, the verifier and the advisor each take their own row. A panel's seat on another family takes the `other-family` row. Interrogate's adversaries, arena's runners, swarm workers, autopilot owners, the `/how` explainer and `/recall`'s source investigators each name `judgment` or `code`. A two-model panel never takes a work type, so its sides follow only the `judgment` and `code` rows. Comment Sicko takes no row, so it keeps its agent file's effort and runs on the default subagent model.
-3. Any other `poteto-agent` spawn takes the work type whose Use for fits its unit. That covers code delegates and their fix rounds.
-4. A unit that no work type fits runs as it does with no table. A prose unit, such as docs or a written explanation, runs on the `judgment` model. A code unit tiers by difficulty. The hardest change, such as a cross-cutting design or a subtle algorithm, runs on the `judgment` model, and the rest run on the `code` model. When the project has work types, Claude's reply names each unit that none of them fit, so you can add a row.
+1. Steps that set their own model or effort keep it, such as `/recall` fan-out or the `show-me-your-work` trail reviewer.
+2. Spawns that name a role take that role's row. Panels always use their role or panel rows and never take a work type. `comment-sicko` takes no row and runs on `inherit`.
+3. Any other `poteto-agent` unit takes the first work type whose `Use for` matches. If a unit fits two types, the lead splits it when each part verifies on its own, else runs it as the harder type.
+4. Units that fit no work type tier by difficulty. Prose and the hardest code changes go to `judgment`, and the rest go to `code`. When work types exist, the reply names unmatched units so you can add a row.
 
-A row reaches subagents only. Claude plans in your session, on the model you picked with `/model`. The game's `phase-planning` row reaches the subagents Claude spawns for planning work, not the planning in your chat.
-
-Each brief and each todo item names the row it ran on, as `Work type: shader-math`, or as `Role: judgment` or `Role: code` for a tiered unit.
-
-### Split a unit that fits two rows
-
-A unit can fit two work types. In the game, a HUD feature that also adds an item Resource fits both `single-file-feature` and `data-tuning`. If each part can be checked on its own, Claude splits the unit in two, and each part runs on its own row. If not, the unit runs as the type of its hardest part, here `single-file-feature`.
-
-Row order breaks any tie that is left, so the first row that fits wins. Put narrow rows above broad ones. A unit that turns out to fit another type mid-work is briefed again under that type, and its try count starts over.
+Rows apply to subagents only, not the lead's own thread model. Each brief and todo item records its resolved row as `Work type: <name>` or `Role: <role>`.
 
 ### Set an exact effort, with a step up
 
-An Effort cell is the level Claude passes, as written. Claude adds no judgment of its own on top. With no Effort cell, gitops, the verifier, the advisor and Comment Sicko keep the level in their agent files. For any other spawn, Claude picks `high` for hard and judgment work. A code writer gets `medium`, even for a small change, and `low` only for an edit that writes no logic, such as a typo fix. Other routine work gets `medium` or `low`. A spawn on Fable gets `medium` or `high`, never `low`. Claude passes `xhigh` or `max` only when a step, a row or you name them.
+A filled Effort cell is passed as written. When empty, `gitops`, `verifier`, `advisor`, and `comment-sicko` keep their agent file defaults, while other spawns pick `high` for judgment work, `medium` for code edits, and `low` only for edits with no logic.
 
-A work type's cell can add a step with `after <n> failed tries`. A failed try is a delegate whose work on the unit fails Claude's review or the check, or that crashes or returns nothing. Parallel attempts, such as arena runners, count no tries, and each part of a split unit starts at zero. In the game, a `shader-math` unit runs at `high` for its first two delegates. If both fail, the third runs at `xhigh`. The unit's todo item carries its try count. The step works in a Model cell too, such as `sonnet, opus after 2 failed tries`. A cell of `opus, fable after 2 failed tries` keeps a work type on Opus and moves a unit to Fable once Opus has failed it twice.
-
-If the `Agent` tool rejects a row's model, Claude passes no model and says so. If a spawn's model is unavailable or at its usage limit, Claude retries it once on the session model and says so. It never sends the advisor's fork to you in its place. If the tool rejects a level, Claude tries no other level. It uses the row's level or the one in the agent file, and says so.
-
-If `CLAUDE_CODE_EFFORT_LEVEL` is set in your environment, Claude Code applies it to every spawn, over every Effort cell in the table.
-
-### Give the panels a second model
-
-Under the defaults every role inherits the session's model, so the `judgment` and `code` models are the same. Interrogate's two adversaries and arena's two runners then run on one model, arena skips its judge, and a panel loses its second opinion. Work types don't help here, because panels never take one. One row fixes it:
-
-```md
-| `code` | | claudeAgent/claude-sonnet-5-5 | |
-```
-
-The row moves every spawn on the `code` role to that model. That covers one side of each panel, swarm workers, `/recall`'s source investigators, and every code delegate that no work type fits and isn't the hardest. The row doesn't move gitops, the verifier, the advisor or Comment Sicko. To keep most code on the session model while the panels gain a second model, give that kind of code its own work type.
+Work-type Model and Effort cells can add `, <value> after <n> failed tries`. A failed try is a delegate that fails review or checks, crashes, or returns nothing. Parallel bakeoffs count no tries, and split units start at zero. If a spawn's model is unavailable or rate-limited, the lead retries once on the session model and notes the fallback in the reply. See [Run a row on another provider](../t3-code.md#run-a-row-on-another-provider) for cross-provider target routing.
 
 ### Give the panels a second family in T3 Code
 
-Under T3 Code, a panel can fill one seat on another model family, such as a Codex model, instead of a second model of the lead's family. Five seats work this way. They are arena's judge, interrogate's second adversary, the trail reviewer in `show-me-your-work`, the audit seat in `autopilot-full`, and the verifier when its own row says so. `/setup` writes the `other-family` row to the user-wide store for every project, `~/.config/orbit/config.json`, with `orbit models set`. A project can set its own row:
+Under the defaults, `judgment` and `code` both inherit the session model, so two-model panels lose diversity. Setting `code` to another model adds a second model. Setting `other-family` fills one seat on a different model family across five places, namely arena's judge, interrogate's second adversary, the `show-me-your-work` trail reviewer, the `autopilot-full` audit seat, and the verifier when its row asks for it.
 
 ```md
 | `other-family` | | codex, gemini | |
 ```
 
-The Model cell is an ordered list of T3 provider ids. Each entry is a fallback for the one seat, not another reviewer. A seat skips an entry of the lead's own family, such as Claude under a Claude lead, and tries at most three of the rest, in list order. It never runs on a provider the list leaves out.
+`/setup` writes `other-family` to `~/.config/orbit/config.json` via `orbit models set`. It recommends the first three enabled providers in the order Codex, Muse, Gemini, then Grok. Each seat skips the lead's own family and tries at most three listed providers in order as fallbacks. Add a trailing `inherit` to fall back to the lead's family if all listed providers fail. Otherwise, the seat is skipped and reported.
 
-- `codex, gemini` tries `codex` first, and `gemini` when `codex` fails.
-- `codex/gpt-6.1-sol` names one model. A bare `codex` takes the first model the provider lists outside the lead's family, skipping `auto` and `default`.
-- `inherit` keeps the seat on the lead's family.
-- `codex, inherit` falls back to the lead's family when `codex` fails.
-
-An empty cell, or no row, runs the skill's own seat, and the reply says that no seat on another family is configured. When every listed entry fails, the seat is skipped, and the reply says so. The Effort cell maps onto the model's own effort option.
-
-The verifier follows its own row. A `verifier` row whose Model is `other-family` sends each verifier to the same list. Setup writes that row when the list is not empty, unless the file already has a `verifier` row with another Model. When every entry fails, Claude asks you before the native verifier runs, or holds the PR. `other-family, inherit` runs the native verifier in that case without asking. Setup asks which one you want and recommends `other-family`. A trailing `inherit` on the `other-family` row covers panel seats, not the verifier.
-
-Setup ranks providers Codex, Muse, Gemini, then Grok, and recommends the first three it finds enabled. With all four enabled, it recommends Codex, Muse and Gemini.
-
-[Provider selection](../t3-code.md#provider-selection) explains the family check, which reads each model's id, not only its provider.
-
-### Run the lead on Fable
-
-Fable 5.2 costs $8 per million input tokens and $40 per million output tokens, and Opus 5.5 costs $4 and $20 (Anthropic's model table, cached 2026-11-03). Anthropic's Fable 5.2 guidance says early testers had good results with Fable as the planner and orchestrator for other models. The same guidance says subagents can be a large part of a session's cost. A Fable lead therefore plans and reviews on Fable, and its subagents write the code on Opus at half the price.
-
-Pick Fable for the thread in T3's model picker, at `high` or `medium` effort. Don't run it at `low`. Every role inherits the session's model, so without rows every spawn would also run on Fable. Add four rows, so that the workers run on Opus and gitops on Sonnet:
-
-```md
-| `code` | | claudeAgent/claude-opus-5-5 | |
-| `judgment` | | claudeAgent/claude-opus-5-5 | |
-| `verifier` | | claudeAgent/claude-opus-5-5 | |
-| `gitops` | | claudeAgent/claude-sonnet-5-5 | |
-```
-
-Leave each Effort cell empty on purpose. A row's effort is exact, so a filled cell would stop Claude from raising a hard unit to `high`.
-
-Two spawns stay on Fable. The advisor has no row, so it plans and reviews forks on the session's Fable. Its diff review in Shipping runs on the `judgment` model, so it reads Opus code on Opus. Comment Sicko takes no row, so it runs on the session model at `medium`.
-
-With `code` and `judgment` both on Opus, interrogate's two adversaries and arena's two runners run on one model. To keep a second model in the panels, put `judgment` on Fable instead:
-
-```md
-| `judgment` | | claudeAgent/claude-fable-5-2 | high |
-```
-
-That row also moves prose delegates, the hardest code delegates, autopilot owners and the `how` explainer back to Fable, so it costs more.
-
-Fable's safeguards block most cybersecurity work. Keep the lead off Fable on a security project. The Model bullet in [Route work by work type](#route-work-by-work-type) explains what to set there instead.
-
-A smoke run of the routing eval (`tests/routing/run.mjs`, one run per lead, 2026-11-11) passed all 5 checks with either lead. The Opus lead's session cost $1.05 over 40 turns, and the Fable lead's cost $1.56 over 36 turns. The Fable lead skipped Comment Sicko, which the Opus lead ran. One run per lead cannot separate a flake from a real difference, so treat these numbers as a smoke check.
+The `verifier` row controls its own fallback. Setting `verifier` to `other-family` asks you (or holds the PR) when every listed provider fails, while `other-family, inherit` falls back to a native verifier without asking. See [Provider selection](../t3-code.md#provider-selection) for family-check rules.
 
 ## Put folder rules next to the code
 
-A rule that only matters for one folder goes in an AGENTS.md (or CLAUDE.md) inside that folder, such as `src/payments/AGENTS.md`. Before editing or reviewing, read every such file in the folders a change touches and in the folders above them. Also read each `.claude/rules/` file whose `paths` match. Use a Before code entry for a rule that every code delegate under a path must load.
+Put folder-specific rules in an `AGENTS.md` inside that folder, such as `src/payments/AGENTS.md`. The lead reads matching ancestor files and `.claude/rules/` path rules before editing or reviewing. Use `Before code` in the root Workflow block when every code delegate under a path must load a file.
 
 ## Fix a repeated mistake with /correct
 
-Correcting Claude in chat fixes the current session. The next session can make the same mistake again. `/correct` puts a guard in the repo, so the mistake stops for every session after this one.
+Chat corrections fade after one session. Run `/correct <mistake>` (or `/correct` with no argument to scan recent commits and reviews) to add a permanent guard at the highest level that works:
 
-```text
-/correct agents keep importing moment even though the project uses date-fns
-```
+1. Architecture that removes the bad pattern.
+2. A type or lint rule that fails with the replacement name.
+3. A test that reproduces and blocks the mistake.
+4. One line in the nearest `AGENTS.md`, for judgment calls only.
 
-It adds the guard at the highest level that works, taking the first one that fits:
+For the first three levels, the lead proves the guard fails against the bad code first. It tracks prose-only rules in a "Mistakes made before" table and promotes any repeat to code or tests.
 
-1. Architecture that removes the cause, such as one owner per piece of state or one way to do each task. It deletes the old way an agent would copy.
-2. A type or lint rule that makes the mistake impossible. The lint error names what to use instead.
-3. A test that fails when the mistake happens.
-4. One line in the nearest AGENTS.md, or in DESIGN.md, ARCHITECTURE.md, or DOCS.md if the project has them. This level is for judgment calls only, because nothing fails when an agent skips a doc.
+## Learn from a session with /reflect and /automate-me
 
-For the first three levels, it runs the guard against the bad code and shows it fail. It adds one guard per run and shows you the diff.
+`/reflect` reads this thread's T3 activity and its child threads' activity, with local transcripts only as fallback when T3 activity tools are absent. It extracts durable lessons into Accepted skill edits, Rejected items, and `/correct` Backlog candidates, and waits for your approval before editing any skill in its source repo.
 
-It also keeps a "Mistakes made before" table in the nearest AGENTS.md, which pairs each rule with what enforces it. When a rule is already in the table and nothing enforces it, the mistake counts as a repeat, and `/correct` adds a guard at the highest level that works in the same change. A rule leaves the table once its mistake can't happen.
-
-Run it with no argument and it reads recent commits, reverts, and review comments for a mistake that happened twice. If none repeats, it asks you which one to fix.
-
-## Learn from a whole session with /reflect
-
-`/correct` fixes one mistake in your repo. `/reflect` looks at a whole session and improves the skills Claude used in it.
-
-```text
-/reflect
-```
-
-It reads the transcript of the current session and its subagents, and no other session. Claude reads it for corrections, discovered commands, skipped checks and skills that should have fired, keeps only lessons that will still hold in six months, and sorts them into Accepted, Rejected, and Backlog.
-
-Accepted items are skill edits. Reflect shows you the full list and waits for your approval, because a skill edit changes every future session that uses that skill. You pick the subset to apply. It edits a plugin skill in that plugin's source repo, never the cached copy that an update would overwrite.
-
-Backlog items are lessons that a lint, a script, or a check would enforce better than prose. They come back as `/correct` candidates.
-
-## Capture your style with /automate-me
-
-Orbit's rules describe one general way of working. `/automate-me` writes a skill for yours, named after you, such as `jay-mode`.
-
-```text
-/automate-me update my mode skill. I stopped wanting a test plan in PR bodies.
-```
-
-It mines your recent transcripts in the current workspace only, split into slices that parallel subagents read. A pattern that shows up in two or more slices counts. A lone signal is usually dropped. Then it asks you a few multiple-choice questions and one open question, to catch what the history missed.
-
-The new skill goes in `.claude/skills/<handle>-mode/SKILL.md`, or in `~/.claude/skills/<handle>-mode/` if you want it personal. It runs when you type `/<handle>-mode`, not on every turn, unless you ask otherwise. It lands from a worktree through a PR, never by a push to `main`. On a later run, it reads only the history since the skill last changed and keeps every section you haven't contradicted.
+`/automate-me` mines this project's recent T3 activity in parallel slices, with local transcripts only as fallback. It asks a few clarifying questions and writes a personal `<handle>-mode` skill in `.claude/skills/` or `~/.claude/skills/`. Repeat runs mine only history since the skill last changed.
 
 ## Copy gitignored files into each worktree
 
-A new worktree holds only tracked files. When your Check needs a gitignored file, such as `.env.local`, and the new worktree lacks it, Claude copies it in once from the project root by absolute path.
+A fresh worktree holds only tracked files. When your `Check` command needs a gitignored file such as `.env.local`, the lead copies it once from the project root by absolute path.
 
 ## Clean up old worktrees
 
-Every change gets its own T3 worktree, so parallel sessions never share a checkout. When a change lands, Shipping removes its worktree and the verifier's and owners' worktrees. It deletes the branch only when the branch holds nothing that did not land, and it never switches or updates your main checkout. A worktree with uncommitted changes stays, and so does the worktree of a T3 thread that T3 bound to it. The reply names each worktree and branch that stays. Worktrees from abandoned or unshipped tasks still add up on disk. `/worktree-cleanup` removes them, and it also runs when you ask Claude to clean up worktrees or free up space.
-
-```text
-/worktree-cleanup
-```
-
-It records free disk space, then runs an audit script that classifies each worktree by size, age, merge state, uncommitted work, PR state, and the newest chat that touched it. The audit only suggests what to remove. Claude asks you which sessions are still active and checks each candidate against your answer.
-
-It pauses on a worktree a session is still using. It also pauses on uncommitted tracked edits, shows you the diff, and waits for your decision, since that work would be gone for good. It never removes a worktree that a live Claude Code session has locked. Branch refs survive the removal, so no commits are lost. It can also delete stale iOS simulators and clear caches you haven't said to keep. The reply shows free disk space before and after.
+When a change lands, Shipping removes verifier and owner worktrees and deletes fully landed branches. Dirty worktrees and the thread's bound worktree stay intact. Run `/worktree-cleanup` to audit abandoned worktrees, reclaim disk space, and optionally prune stale iOS simulators. It pauses for confirmation on active sessions or uncommitted tracked edits and preserves branch refs.
 
 ## Keep orbit up to date
 
-Orbit stays on the version you installed. Run `orbit update` to move to a newer release, as [Update](../usage.md#update) says.
+Run `orbit update` to upgrade to a newer release, as [Update](../usage.md#update) describes.
 
 Back to the [guide index](./README.md)
