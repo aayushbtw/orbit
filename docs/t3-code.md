@@ -15,7 +15,9 @@ This guide explains how orbit loads, probes T3's tools, spawns children, picks p
 
 Every T3 provider loads orbit through the same `orbit` CLI path. Orbit ships no Claude Code plugin, no `SessionStart` hook, and no native plugin agents.
 
-`orbit setup` and `orbit hosts sync` stage the bundle at `~/.config/orbit/current`, register `plugin/skills` with each detected provider, and write a marked rules block into each host's user-wide instructions file. Those files are `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, and `~/.gemini/config/AGENTS.md`. That block tells the lead to load the `rules` skill before its first reply.
+`orbit setup` and `orbit hosts sync` stage the bundle at `~/.config/orbit/current`, register `plugin/skills` with each configured or detected host, and write a marked rules block into each host's user-wide instructions file. Those files are `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, and `~/.gemini/config/AGENTS.md`. That block tells the lead to load the `rules` skill before its first reply.
+
+In a T3 terminal, `orbit setup` reads `orchestrator_capabilities` once and preselects each host whose T3 provider instance is enabled. That check shows availability only, and sign-in stays with T3 or the provider. [Install and upgrade](cli.md#install-and-upgrade) lists the driver mapping and the fallback outside T3.
 
 Skill registration matches each host's layout. The `orbit` CLI creates per-skill symlinks in `~/.claude/skills/` and `~/.grok/skills/`, a directory link in `~/.codex/skills/orbit` and `~/.agents/skills/orbit`, and an entry in Antigravity's `~/.gemini/config/skills.json`. `/setup` reads `orbit doctor --json` and offers `orbit hosts sync` when a registration drifts.
 

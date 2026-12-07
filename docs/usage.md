@@ -111,7 +111,7 @@ Orbit applies these defaults unless your project overrides them:
 | `Review` | Runs `/interrogate` before shipping when the design is contested. |
 | `### Models` | All five roles default to `inherit`. Resolution order is `.orbit/config.json`, then `AGENTS.md` `### Models`, then the active profile in `~/.config/orbit/config.json`, then built-in defaults. |
 
-To override any setting, add a `## Workflow` block to your project's `AGENTS.md` with only the lines that differ. Start from [`plugin/skills/setup/workflow-block.md`](../plugin/skills/setup/workflow-block.md), or run `/setup` to generate one. See [Make orbit fit your project](guide/08-make-it-fit.md) for folder rules and [Build a change](guide/04-build-a-change.md#follow-the-stack-rules-for-typescript) for TypeScript stack rules.
+To override any setting, add a `## Workflow` block to your project's `AGENTS.md` with only the lines that differ. Run [`orbit init`](cli.md#initialize-a-project) to write one, start from [`plugin/skills/setup/workflow-block.md`](../plugin/skills/setup/workflow-block.md), or run `/setup` to generate one. See [Make orbit fit your project](guide/08-make-it-fit.md) for folder rules and [Build a change](guide/04-build-a-change.md#follow-the-stack-rules-for-typescript) for TypeScript stack rules.
 
 ## Update
 
