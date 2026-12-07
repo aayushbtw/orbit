@@ -2,6 +2,7 @@
 
 - Check: `(cd cli && npm ci && npm run check && npm run build && npm test)`. The subshell runs the Orbit CLI's typecheck, build (which stages `plugin/` into `cli/dist/plugin/`), and tests.
 - Land: pr, squash
+- Release: `.github/workflows/release.yml` publishes `cli/` to npm as `@aayushbtw/orbit` through npm trusted publishing when a `cli/package.json` change lands on `main` with a version not yet on npm.
 - CI: `.github/workflows/check.yml` runs the Check plus the worktree-audit, diagram drift, link, reference (`tests/refs.mjs`: orbit skill, agent and path references inside `plugin/` resolve), provider-names (`tests/provider-names.mjs`: no provider name in `plugin/` outside its allowlist), T3 lane grader, ship cleanup grader, transcript audit and version-bump scripts in `tests/` on every push.
 - Ship cleanup eval: `node tests/ship/cleanup.mjs`, or `--ref <ref>` to run orbit's plugin at a git ref, grades whether Shipping lands and cleans up without worktree-guard refusals (see `tests/ship/README.md`; costs a real session; not part of Check).
 - Routing eval: `node tests/routing/run.mjs`, or `--host t3` to run the lead in T3 Code (costs a real session; not part of Check). `node tests/routing/flows.mjs` runs one prompt per route and grades the flow `/start` picks (costs a real session per route; not part of Check).
