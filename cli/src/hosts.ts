@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import * as antigravity from './antigravity.js';
+import { isProviderDisabled, type CapabilitiesSnapshot } from './catalog.js';
 import { readOptional, writeFileAtomic } from './paths.js';
 
 export const HOST_IDS = ['antigravity', 'codex', 'agents', 'claude', 'grok'] as const;
@@ -532,17 +533,45 @@ function removeRegistration(host: HostId, ctx: HostContext): HostRemoveResult {
   }
 }
 
-/** Select hosts to apply during setup/install/sync: the requested ones, else configured and detected hosts. */
+const HOST_DRIVERS: Partial<Record<HostId, readonly string[]>> = {
+  antigravity: ['antigravity'],
+  codex: ['codex'],
+  claude: ['claudeAgent'],
+  grok: ['grok'],
+};
+
+export interface HostSuggestion {
+  host: HostId;
+  enabled: string[];
+  disabled: string[];
+}
+
+export function hostSuggestions(snapshot: CapabilitiesSnapshot | undefined): HostSuggestion[] {
+  if (!snapshot) return [];
+  const providers = snapshot.providers.filter((p) => typeof p?.providerInstanceId === 'string');
+  return HOST_IDS.flatMap((host) => {
+    const drivers = HOST_DRIVERS[host] ?? [];
+    const matches = providers.filter((p) => drivers.includes(p.driverKind ?? p.providerInstanceId));
+    if (matches.length === 0) return [];
+    return [{
+      host,
+      enabled: matches.filter((p) => !isProviderDisabled(p)).map((p) => p.providerInstanceId),
+      disabled: matches.filter(isProviderDisabled).map((p) => p.providerInstanceId),
+    }];
+  });
+}
+
 export function resolveTargetHosts(
   requested: string[] | undefined,
   configured: HostId[] | undefined,
   ctx: HostContext,
-  options: { all?: boolean } = {},
+  options: { all?: boolean; suggestions?: HostSuggestion[] } = {},
 ): HostId[] {
   if (requested && requested.length > 0 && !options.all) {
     return [...new Set(requested.map(parseHostId))];
   }
   if (options.all) return [...HOST_IDS];
-  const detected = inspectAllHosts(ctx).filter((h) => h.detected).map((h) => h.host);
-  return [...new Set([...(configured ?? []), ...detected])];
+  const t3HasEnabled = new Map(options.suggestions?.map((s) => [s.host, s.enabled.length > 0]));
+  const picked = inspectAllHosts(ctx).filter((h) => t3HasEnabled.get(h.host) ?? h.detected).map((h) => h.host);
+  return [...new Set([...(configured ?? []), ...picked])];
 }

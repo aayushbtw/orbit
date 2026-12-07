@@ -52,6 +52,7 @@ import {
 import {
   HOST_IDS,
   applyHost,
+  hostSuggestions,
   inspectAllHosts,
   inspectHost,
   isExecutableOnPath,
@@ -62,6 +63,7 @@ import {
   type HostContext,
   type HostId,
   type HostInspection,
+  type HostSuggestion,
 } from './hosts.js';
 import { applyProjectInit, detectProjectSetup } from './init.js';
 import { projectRoot } from './paths.js';
@@ -169,7 +171,27 @@ function formatHostLines(inspections: ReturnType<typeof inspectAllHosts>): strin
     .join('\n');
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function suggestionHint(s: HostSuggestion): string {
+  return [
+    ...(s.enabled.length ? [`T3: ${s.enabled.join(', ')} enabled`] : []),
+    ...(s.disabled.length ? [`T3: ${s.disabled.join(', ')} disabled`] : []),
+  ].join('; ');
+}
+
 async function runInstall(options: { host?: string[]; all?: boolean; yes?: boolean; json?: boolean }, wizardMode: boolean) {
+  let live: { ok: true; snapshot: CapabilitiesSnapshot } | { ok: false; error: string } | undefined;
+  if (process.env.T3_ACP_MCP_NODE) {
+    try {
+      live = { ok: true, snapshot: syncCapabilitiesFromT3(process.env) };
+    } catch (error) {
+      live = { ok: false, error: errorMessage(error) };
+    }
+  }
+  const suggestions = live?.ok ? hostSuggestions(live.snapshot) : [];
   const ctxBefore = makeHostContext();
   const bundleBefore = inspectBundle(home, version);
   const requested = parseHostFlags(options.host);
@@ -192,13 +214,17 @@ async function runInstall(options: { host?: string[]; all?: boolean; yes?: boole
       const selected = await multiselect({
         ...io,
         message: 'Which T3 providers should Orbit register skills with?',
-        initialValues: targets,
+        initialValues: live?.ok ? resolveTargetHosts(undefined, cfg.hosts, ctxBefore, { suggestions }) : targets,
         required: false,
-        options: inspectAllHosts(ctxBefore).map((h) => ({
-          value: h.host,
-          label: `${h.displayName} (${h.host})`,
-          hint: h.detected ? h.status : 'not detected on disk',
-        })),
+        options: inspectAllHosts(ctxBefore).map((h) => {
+          const disk = h.detected ? h.status : 'not detected on disk';
+          const suggestion = suggestions.find((s) => s.host === h.host);
+          return {
+            value: h.host,
+            label: `${h.displayName} (${h.host})`,
+            hint: suggestion ? `${suggestionHint(suggestion)}; ${disk}` : disk,
+          };
+        }),
       });
       if (isCancel(selected)) {
         cancel('Setup cancelled.', { output: io.output });
@@ -226,14 +252,15 @@ async function runInstall(options: { host?: string[]; all?: boolean; yes?: boole
   const hostResults = targets.map((hostId) => applyHost(hostId, ctxAfter));
 
   let catalogSynced: { ok: boolean; source?: string; providers?: number; error?: string } = { ok: false };
-  if (process.env.T3_ACP_MCP_NODE) {
+  if (live?.ok) {
     try {
-      const snapshot = syncCapabilitiesFromT3(process.env);
-      writeCapabilities(home, snapshot);
-      catalogSynced = { ok: true, source: snapshot.source, providers: snapshot.providers.length };
+      writeCapabilities(home, live.snapshot);
+      catalogSynced = { ok: true, source: live.snapshot.source, providers: live.snapshot.providers.length };
     } catch (error) {
-      catalogSynced = { ok: false, error: error instanceof Error ? error.message : String(error) };
+      catalogSynced = { ok: false, error: errorMessage(error) };
     }
+  } else if (live) {
+    catalogSynced = { ok: false, error: live.error };
   }
 
   if (wizardMode && !options.yes) {
@@ -263,6 +290,7 @@ async function runInstall(options: { host?: string[]; all?: boolean; yes?: boole
       ...(antigravityCheck.stalePaths ? { stalePaths: antigravityCheck.stalePaths } : {}),
     },
     catalogSynced,
+    hostSuggestions: suggestions,
   };
 
   output(result, options.json, () => {
@@ -272,6 +300,10 @@ async function runInstall(options: { host?: string[]; all?: boolean; yes?: boole
     ];
     if (catalogSynced.ok) {
       lines.push(`Synced T3 capabilities (${catalogSynced.providers} providers)`);
+    }
+    const enabled = suggestions.filter((s) => s.enabled.length > 0);
+    if (enabled.length > 0) {
+      lines.push(`T3 providers enabled: ${enabled.map((s) => `${s.host}(${s.enabled.join(', ')})`).join(', ')}`);
     }
     lines.push('Start or reload a T3 thread to pick up the updated Orbit skills.');
     return lines.join('\n');
