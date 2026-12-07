@@ -431,7 +431,7 @@ test('doctor and resolve agree that @ is part of a single-task model id', () => 
   });
   expect(rowProviderTargets(row('code', 'task', 'claudeAgent/claude-opus-5-5@beta', {
     fallbacks: ['codex/gpt-6.2-sol@2026'],
-    escalate: { after: 1, target: 'grok/grok-4.7@fast' },
+    escalate: { model: { after: 1, target: 'grok/grok-4.7@fast' } },
   }))).toEqual(['claudeAgent/claude-opus-5-5@beta', 'codex/gpt-6.2-sol@2026', 'grok/grok-4.7@fast']);
   expect(rowProviderTargets(row('interrogate', 'panel', 'x', { entries: ['judgment', 'codex/gpt-6.2-sol@high'], judge: undefined })))
     .toEqual(['codex/gpt-6.2-sol']);

@@ -272,11 +272,14 @@ function resolveRowAssignment(
   tries: number,
   runtimeMode: string | undefined,
 ): ResolveTaskResult {
-  const escalateAfter = row.escalate?.after;
-  const escalated = escalateAfter !== undefined && tries >= escalateAfter;
-  const effectiveTarget = (escalated && row.escalate?.target) ? row.escalate.target : row.target;
-  const effectiveEffort = (escalated && row.escalate?.effort) ? row.escalate.effort : row.effort;
-  const effectiveOptions = { ...row.options, ...(escalated ? row.escalate?.options : undefined) };
+  const modelStep = row.escalate?.model;
+  const effortStep = row.escalate?.effort;
+  const modelEscalated = modelStep !== undefined && tries >= modelStep.after;
+  const effortEscalated = effortStep !== undefined && tries >= effortStep.after;
+  const escalated = modelEscalated || effortEscalated;
+  const effectiveTarget = (modelEscalated && modelStep.target) ? modelStep.target : row.target;
+  const effectiveEffort = effortEscalated ? effortStep.effort : row.effort;
+  const effectiveOptions = { ...row.options, ...(modelEscalated ? modelStep.options : undefined) };
   const requestedEffort = effectiveEffort || undefined;
 
   if (!effectiveTarget || effectiveTarget === 'inherit') {
@@ -493,7 +496,7 @@ export function rowProviderTargets(row: EffectiveAssignmentRow): string[] {
   const seats = row.task === 'interrogate' || row.task === 'arena'
     ? named.map((entry) => parseSeatEntry(entry).target)
     : named;
-  const entries = [...seats, ...row.fallbacks, ...(row.escalate?.target ? [row.escalate.target] : [])];
+  const entries = [...seats, ...row.fallbacks, ...(row.escalate?.model?.target ? [row.escalate.model.target] : [])];
   return [...new Set(entries.filter((target) => target.includes('/')))];
 }
 

@@ -6,6 +6,7 @@ import { orbitPaths, projectRoot, readOptional, withLock, writeFileAtomic } from
 
 export type OnAllFailedPolicy = 'ask' | 'inherit' | 'hold';
 
+/** The form `--escalate` parses and older config.json files hold: one rule, its parts at one `after`. */
 export interface EscalationRule {
   after: number;
   target?: string;
@@ -13,12 +14,29 @@ export interface EscalationRule {
   options?: Record<string, string | boolean>;
 }
 
+export interface ModelEscalation {
+  after: number;
+  target?: string;
+  options?: Record<string, string | boolean>;
+}
+
+export interface EffortEscalation {
+  after: number;
+  effort: string;
+}
+
+/** Each cell's own "after n failed tries" value: the Model cell's and the Effort cell's. */
+export interface CellEscalation {
+  model?: ModelEscalation;
+  effort?: EffortEscalation;
+}
+
 export interface TaskAssignment {
   target: string;
   effort?: string;
   options?: Record<string, string | boolean>;
   fallbacks?: string[];
-  escalate?: EscalationRule;
+  escalate?: CellEscalation;
   onAllFailed?: OnAllFailedPolicy;
   use?: string;
 }
@@ -76,6 +94,14 @@ const LEGACY_ALIASES = ['inherit', 'opus', 'sonnet', 'haiku', 'fable'];
 const STANDARD_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const EFFORT_TOKEN = /^[a-z][a-z0-9_-]*$/;
 const JUDGE_ENTRY = /^judge\s*=\s*(.*)$/;
+
+/** Split one rule into its Model part and its Effort part, each at the rule's `after`. */
+export function splitEscalation(rule: EscalationRule): CellEscalation | undefined {
+  const { after, target, effort, options } = rule;
+  const model = target || options ? { after, ...(target ? { target } : {}), ...(options ? { options } : {}) } : undefined;
+  if (!model && !effort) return undefined;
+  return { ...(model ? { model } : {}), ...(effort ? { effort: { after, effort } } : {}) };
+}
 
 function splitList(value: string): string[] {
   return value.split(',').map((entry) => entry.trim()).filter(Boolean);
@@ -234,9 +260,8 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
     };
     if (parsedModel.after !== undefined || parsedEffort.after !== undefined) {
       assignment.escalate = {
-        after: parsedModel.after ?? parsedEffort.after ?? 1,
-        ...(parsedModel.escalated ? { target: parsedModel.escalated } : {}),
-        ...(parsedEffort.escalated ? { effort: parsedEffort.escalated } : {}),
+        ...(parsedModel.after !== undefined ? { model: { after: parsedModel.after, target: parsedModel.escalated } } : {}),
+        ...(parsedEffort.after !== undefined && parsedEffort.escalated ? { effort: { after: parsedEffort.after, effort: parsedEffort.escalated } } : {}),
       };
     }
 
@@ -248,21 +273,26 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
       }
       profile.tasks[row.task] = assignment;
     } else {
-      profile.workTypes.push({
-        ...assignment,
-        name: row.task,
-        use: row.use || row.task,
-        target: assignment.target || 'inherit',
-      });
+      profile.workTypes.push({ ...assignment, name: row.task, use: row.use });
     }
   }
   return profile;
 }
 
+/** Read an `escalate` saved in the older one-rule form as the per-cell form. */
+function upgradeEscalation<T extends TaskAssignment>(assignment: T): T {
+  const raw = assignment.escalate as CellEscalation | EscalationRule | undefined;
+  if (!raw || !('after' in raw) || typeof raw.after !== 'number') return assignment;
+  const { escalate: _old, ...rest } = assignment;
+  const escalate = splitEscalation(raw);
+  return (escalate ? { ...rest, escalate } : rest) as T;
+}
+
 function cloneProfile(profile?: Partial<ProfileConfig>): ProfileConfig {
   const tasks: Record<string, TaskAssignment> = {};
-  const workTypes = structuredClone(profile?.workTypes ?? []);
-  for (const [rawName, assignment] of Object.entries(structuredClone(profile?.tasks ?? {}))) {
+  const workTypes = structuredClone(profile?.workTypes ?? []).map(upgradeEscalation);
+  for (const [rawName, raw] of Object.entries(structuredClone(profile?.tasks ?? {}))) {
+    const assignment = upgradeEscalation(raw);
     const name = normalizeTaskName(rawName);
     if (Object.hasOwn(CANONICAL_TASKS, name) || name === 'other-family') {
       tasks[name] = assignment;
@@ -475,12 +505,38 @@ export interface EffectiveAssignmentRow {
   effortSource: string;
   options: Record<string, string | boolean>;
   fallbacks: string[];
-  escalate?: EscalationRule;
+  escalate?: CellEscalation;
   onAllFailed?: OnAllFailedPolicy;
   userTarget: string;
   userEffort: string;
   entries?: string[];
   judge?: string;
+}
+
+interface AssignmentHit {
+  assignment: TaskAssignment;
+  source: string;
+}
+
+/** Take each cell from the first layer where it is non-blank; an escalation comes with its cell. */
+function mergeCells(hits: AssignmentHit[], defaults: { target: string; use: string }) {
+  const find = (has: (assignment: TaskAssignment) => unknown) => hits.find((hit) => has(hit.assignment))?.assignment;
+  const targetHit = hits.find((hit) => hit.assignment.target);
+  const effortHit = hits.find((hit) => hit.assignment.effort);
+  const model = targetHit?.assignment.escalate?.model;
+  const effort = effortHit?.assignment.escalate?.effort;
+  const onAllFailed = find((a) => a.onAllFailed)?.onAllFailed;
+  return {
+    use: find((a) => a.use)?.use || defaults.use,
+    target: targetHit?.assignment.target || defaults.target,
+    targetSource: targetHit?.source ?? 'default',
+    effort: effortHit?.assignment.effort || '',
+    effortSource: effortHit?.source ?? 'default',
+    options: find((a) => a.options && Object.keys(a.options).length > 0)?.options ?? {},
+    fallbacks: find((a) => a.fallbacks?.length)?.fallbacks ?? [],
+    ...(model || effort ? { escalate: { ...(model ? { model } : {}), ...(effort ? { effort } : {}) } } : {}),
+    ...(onAllFailed ? { onAllFailed } : {}),
+  };
 }
 
 /** Merge user profile + project AGENTS.md + project .orbit/config.json into effective assignments. */
@@ -507,31 +563,17 @@ export function getEffectiveAssignments(home: string, projectDir = projectRoot()
     { data: profile, source: loaded.source ?? 'default' },
   ];
 
-  for (const [task, meta] of Object.entries(CANONICAL_TASKS)) {
-    const hits = layers
-      .map((layer) => ({ assignment: layer.data?.tasks?.[task], source: layer.source }))
-      .filter((hit) => hit.assignment !== undefined);
-    const targetHit = hits.find((hit) => Boolean(hit.assignment?.target));
-    const effortHit = hits.find((hit) => Boolean(hit.assignment?.effort));
-    const optionsHit = hits.find((hit) => hit.assignment?.options && Object.keys(hit.assignment.options).length > 0);
-    const fallbacksHit = hits.find((hit) => hit.assignment?.fallbacks && hit.assignment.fallbacks.length > 0);
-    const escalateHit = hits.find((hit) => Boolean(hit.assignment?.escalate));
-    const policyHit = hits.find((hit) => Boolean(hit.assignment?.onAllFailed));
-    const useHit = hits.find((hit) => Boolean(hit.assignment?.use));
-    const userTask = profile.tasks[task];
+  const hitsFor = (pick: (data: ProfileConfig) => TaskAssignment | undefined): AssignmentHit[] => layers.flatMap((layer) => {
+    const assignment = layer.data && pick(layer.data);
+    return assignment ? [{ assignment, source: layer.source }] : [];
+  });
 
+  for (const [task, meta] of Object.entries(CANONICAL_TASKS)) {
+    const userTask = profile.tasks[task];
     rows.push({
       task,
       kind: 'task',
-      use: useHit?.assignment?.use || meta.use,
-      target: targetHit?.assignment?.target || meta.default,
-      targetSource: targetHit ? targetHit.source : 'default',
-      effort: effortHit?.assignment?.effort || '',
-      effortSource: effortHit ? effortHit.source : 'default',
-      options: optionsHit?.assignment?.options ?? {},
-      fallbacks: fallbacksHit?.assignment?.fallbacks ?? [],
-      escalate: escalateHit?.assignment?.escalate,
-      onAllFailed: policyHit?.assignment?.onAllFailed,
+      ...mergeCells(hitsFor((data) => data.tasks[task]), { target: meta.default, use: meta.use }),
       userTarget: userTask?.target ?? '',
       userEffort: userTask?.effort ?? '',
     });
@@ -602,32 +644,13 @@ export function getEffectiveAssignments(home: string, projectDir = projectRoot()
   });
 
   // Work types: project first, then user-wide
-  const workTypeMap = new Map<string, { item: WorkTypeConfig; source: string }>();
-  for (const layer of layers) {
-    for (const wt of layer.data?.workTypes ?? []) {
-      const existing = workTypeMap.get(wt.name);
-      if (!existing) {
-        workTypeMap.set(wt.name, { item: { ...wt }, source: layer.source });
-      } else {
-        if (!existing.item.target && wt.target) existing.item.target = wt.target;
-        if (!existing.item.effort && wt.effort) existing.item.effort = wt.effort;
-        if (!existing.item.use && wt.use) existing.item.use = wt.use;
-      }
-    }
-  }
-  for (const [name, { item, source }] of workTypeMap) {
+  const workTypeNames = new Set(layers.flatMap((layer) => (layer.data?.workTypes ?? []).map((w) => w.name)));
+  for (const name of workTypeNames) {
     const userWt = profile.workTypes.find((w) => w.name === name);
     rows.push({
       task: name,
       kind: 'work-type',
-      use: item.use || name,
-      target: item.target || 'inherit',
-      targetSource: item.target ? source : 'default',
-      effort: item.effort || '',
-      effortSource: item.effort ? source : 'default',
-      options: item.options ?? {},
-      fallbacks: item.fallbacks ?? [],
-      escalate: item.escalate,
+      ...mergeCells(hitsFor((data) => data.workTypes.find((w) => w.name === name)), { target: 'inherit', use: name }),
       userTarget: userWt?.target ?? '',
       userEffort: userWt?.effort ?? '',
     });
@@ -708,6 +731,7 @@ export function setTaskAssignment(
     throw new Error('Use-for must be a nonempty, single-line description.');
   }
 
+  const escalateUpdate = update.escalate ? splitEscalation(update.escalate) : undefined;
   const applyToProfile = (profile: ProfileConfig) => {
     if (task === 'other-family') {
       if (update.target !== undefined) {
@@ -749,7 +773,7 @@ export function setTaskAssignment(
         ...(effort ? { effort } : {}),
         ...(update.options ? { options: update.options } : prev.options ? { options: prev.options } : {}),
         ...(update.fallbacks ? (update.fallbacks.length ? { fallbacks: update.fallbacks } : {}) : prev.fallbacks ? { fallbacks: prev.fallbacks } : {}),
-        ...(update.escalate ? { escalate: update.escalate } : prev.escalate ? { escalate: prev.escalate } : {}),
+        ...(escalateUpdate ? { escalate: escalateUpdate } : prev.escalate ? { escalate: prev.escalate } : {}),
         ...(update.onAllFailed ? { onAllFailed: update.onAllFailed } : prev.onAllFailed ? { onAllFailed: prev.onAllFailed } : {}),
         ...(update.use !== undefined ? { use: update.use } : prev.use ? { use: prev.use } : {}),
       };
@@ -775,7 +799,7 @@ export function setTaskAssignment(
       ...(update.effort !== undefined ? (update.effort ? { effort: update.effort } : {}) : prev?.effort ? { effort: prev.effort } : {}),
       ...(update.options ? { options: update.options } : prev?.options ? { options: prev.options } : {}),
       ...(update.fallbacks ? (update.fallbacks.length ? { fallbacks: update.fallbacks } : {}) : prev?.fallbacks ? { fallbacks: prev.fallbacks } : {}),
-      ...(update.escalate ? { escalate: update.escalate } : prev?.escalate ? { escalate: prev.escalate } : {}),
+      ...(escalateUpdate ? { escalate: escalateUpdate } : prev?.escalate ? { escalate: prev.escalate } : {}),
     };
     if (idx >= 0) profile.workTypes[idx] = next;
     else profile.workTypes.push(next);
