@@ -182,7 +182,7 @@ test('#127 reviewDecision drives WAIT, BLOCKER, READY and unknown', () => {
 
 test('#166 shipping waits for green checks at the current head before its diff review or verifier; babysit reads before it watches', () => {
   has('shipping', "start this step's diff review or any verifier on a PR only after Babysit's `pull_request_read` of it at its current `headSha` shows its checks green", 'A `WAIT` on checks ends the turn on Babysit\'s watch, never on a diff review or a verifier', "Autopilot's step 4 is the one exception");
-  has('babysit', 'Arm `watch_pull_request` on a PR only after a `pull_request_read` of it, made after your last push, has named its verdict', 'Start no Shipping diff review or verifier on that PR until a later read at its current `headSha` shows its checks green');
+  has('babysit', 'Arm `watch_pull_request` on a PR only after a `pull_request_read` of it, made after your last push, has named its verdict', "Start no Shipping diff review or verifier on that PR until a later read at its current `headSha` shows its checks green, except as Autopilot's step 4 allows");
   has('autopilot', 'start verification at the code-ready head while CI runs');
 });
 
