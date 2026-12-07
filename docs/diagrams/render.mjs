@@ -302,7 +302,7 @@ function guideModels(theme) {
     ask(310, 'A work type fits?', 'any other poteto-agent unit'),
   ];
   const picks = [
-    pick(30, 'Keep it', "recall's haiku, trail reviewer"),
+    pick(30, 'Keep it', 'recall at low effort, trail reviewer'),
     pick(170, "The role's row", 'empty cell falls through to user file, else default', 15),
     pick(310, "The work type's row", 'after <n> failed tries steps up'),
   ];
