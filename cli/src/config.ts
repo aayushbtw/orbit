@@ -515,14 +515,14 @@ function verifierPolicy(target?: string): OnAllFailedPolicy | undefined {
   return undefined;
 }
 
-/** Take each cell from the first layer where it is non-blank; an escalation comes with its cell. */
+/** Take each cell from the first layer where it is non-blank; an escalation is part of its cell, and onAllFailed travels with the Model cell. */
 function mergeCells(hits: AssignmentHit[], defaults: { target: string; use: string; policy?: typeof verifierPolicy }) {
   const find = (has: (assignment: TaskAssignment) => unknown) => hits.find((hit) => has(hit.assignment))?.assignment;
-  const targetHit = hits.find((hit) => hit.assignment.target);
-  const effortHit = hits.find((hit) => hit.assignment.effort);
+  const targetHit = hits.find(({ assignment: a }) => a.target || a.escalate?.model);
+  const effortHit = hits.find(({ assignment: a }) => a.effort || a.escalate?.effort);
   const model = targetHit?.assignment.escalate?.model;
   const effort = effortHit?.assignment.escalate?.effort;
-  const onAllFailed = hits.map(({ assignment }) => assignment.onAllFailed ?? defaults.policy?.(assignment.target)).find(Boolean);
+  const onAllFailed = targetHit && (targetHit.assignment.onAllFailed ?? defaults.policy?.(targetHit.assignment.target));
   return {
     use: find((a) => a.use)?.use || defaults.use,
     target: targetHit?.assignment.target || defaults.target,
