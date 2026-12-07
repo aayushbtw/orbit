@@ -1,28 +1,30 @@
 # orbit
 
-Orbit runs software work inside [T3 Code](https://github.com/pingdotgg/t3code). You give a T3 thread a goal, and orbit plans it, builds it, has a second agent run it, and lands it.
+Orbit runs software tasks inside [T3 Code](https://github.com/pingdotgg/t3code). You give a T3 thread a goal, and Orbit plans the change, builds it in small commits, verifies it with a separate agent, and lands it.
 
-A coding agent can stop at code that compiles and never run it. Orbit uses T3's threads, providers and PR watching to split the work into small reviewed commits and test the change before anything lands.
+A coding agent often stops once code compiles. Orbit uses T3 threads, providers, and PR watching to split work into reviewed commits and test the running change before anything lands.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/readme-dark.svg">
   <img alt="Three swimlanes for you, orbit and checks. You name a goal with /start. Orbit picks a flow and opens a worktree. For each small unit, orbit writes it, a check reads and runs it, and orbit commits it. Then a fresh agent runs the change like a user. On PASS, orbit lands the change and replies with what landed. On FAIL, nothing lands and you get a repro." src="docs/diagrams/readme-light.svg">
 </picture>
 
-## What orbit does in T3
+## What Orbit does in T3
 
-- A model on any T3 provider can lead the thread. Every provider loads orbit through the `orbit` CLI, which registers orbit's skills directory and adds a marked rules block to the provider's user-wide instructions file. Each lead maps orbit's steps to its own tool list. To switch providers mid-task, run `/pause-safely`, switch, then run `/session-pickup`.
-- Work that needs its own checkout runs as a child thread with its own worktree. That covers parallel units, review adversaries and the verifier. A review seat on another model family, and work that runs while the lead keeps going, such as an autopilot build round, also get a child thread. Helpers that share your checkout stay nested in your thread.
-- Review panels and the verifier can use a second model family, such as Codex or Grok. Orbit uses only the providers you list in `/setup`.
-- Before a change lands, an agent that did not write it runs it the way a user would. It returns `PASS`, `PASS+NOTES` or `FAIL`, and only a pass lands. Green CI is not a pass.
-- Orbit waits on a PR with T3's PR watch, so the thread wakes when checks finish or a review arrives.
+Orbit coordinates the lead agent and its helpers through T3 Code:
+
+- Any enabled T3 provider can lead the thread. The `orbit` CLI registers Orbit's skills directory and adds a marked rules block to each provider's instructions file. To switch providers mid-task, run `/pause-safely`, switch models, and run `/session-pickup`.
+- Work that needs an isolated checkout runs in a child thread with its own worktree. This covers parallel units, review adversaries, autopilot build rounds, and the verifier. Read-only cross-family panel seats run in a child thread with shared isolation, and helpers on your provider that share your checkout stay nested in the current thread.
+- Review panels and the verifier can run on a second model family, such as Codex or Grok. Orbit uses only the providers you configure.
+- Before a change lands, a verifier that did not write the code runs it like a user. It returns `PASS`, `PASS+NOTES`, `FAIL`, or `BLOCKED`. Only a pass lands, and green CI alone does not count.
+- Orbit monitors open PRs with T3 PR watching, so the thread wakes when checks finish or reviews arrive.
 - Changes ship by default. Say "don't ship" to stop at the PR or branch, and land it later with `/ship`.
 
 ## Install
 
-Orbit runs in [T3 Code](https://t3.codes) only. T3 supplies the lead, the enabled providers, delegation, worktrees, and the PR, CI and issue tools orbit uses. Orbit needs `git` and Node.js 22.12 or later. The default Check also needs [Vite+](https://viteplus.dev), unless your AGENTS.md names its own Check.
+Orbit runs only in [T3 Code](https://t3.codes). T3 supplies the lead, providers, delegation, worktrees, and PR, CI, and issue tools. You need `git` and Node.js 22.12 or later. The default `Check` also needs [Vite+](https://viteplus.dev) unless your `AGENTS.md` sets a different command.
 
-Install and configure Orbit from the standalone CLI, whichever provider leads. To try a version before it is published to npm, [build the package from source](docs/cli.md#build-from-source).
+Install the standalone CLI globally, then run setup, model configuration, and diagnostics:
 
 ```bash
 npm install -g @aayushbtw/orbit
@@ -31,11 +33,15 @@ orbit models
 orbit doctor
 ```
 
-`orbit setup` stages the bundle at `~/.config/orbit/current` and registers its skills directory and user-wide instructions block with each T3 provider it detects. Open the Orbit start skill in a new T3 thread. See [Orbit CLI](docs/cli.md) for scriptable commands and model configuration.
+To test an unpublished build, [build the package from source](docs/cli.md#build-from-source).
 
-Then run `/setup` in a T3 thread. It lists missing tools, checks the install and the project, and asks which providers to use for review. It asks before it changes anything. Run `orbit update` to move to a newer release.
+`orbit setup` stages the bundle at `~/.config/orbit/current` and registers its skills directory and instructions block with each detected T3 provider. See [Orbit CLI](docs/cli.md) for scriptable commands and model routing.
+
+Next, open a new T3 thread and run `/setup`. It checks local tools, the install, and your repository, and asks which providers to use for review. It changes nothing without your approval. Run `orbit update` to move to a newer release.
 
 ## Use orbit
+
+Run these commands in a T3 thread:
 
 | To | Run |
 | --- | --- |
@@ -46,13 +52,13 @@ Then run `/setup` in a T3 thread. It lists missing tools, checks the install and
 | Learn how or why code works | `/how` or `/why` |
 | Stop a repeated mistake | `/correct` |
 
-[Every command](docs/usage.md#every-command) lists the rest. [The guide](docs/guide/README.md) walks through one task from start to finish. [Orbit in T3 Code](docs/t3-code.md) explains how orbit loads and picks providers, and lists [each live result](docs/t3-code.md#what-is-verified).
+Read [Every command](docs/usage.md#every-command) for the full list, [the guide](docs/guide/README.md) for a walkthrough of one task, and [Orbit in T3 Code](docs/t3-code.md) for provider loading and [verified live results](docs/t3-code.md#what-is-verified).
 
-Each task ends with a plain reply. It names anything skipped, failed or left behind. After "don't ship" it tells you to run `/ship`, and after a pause it tells you to run `/session-pickup` in a new thread.
+Every task ends with a short reply that names anything skipped, failed, or left behind. After "don't ship", the reply tells you to run `/ship`. After a pause, it tells you to run `/session-pickup` in a new thread.
 
 ## Make it fit a project
 
-By default orbit uses [Vite+](https://viteplus.dev), a worktree per change, and a fast-forward onto `main` with no PR. Put only what differs in your AGENTS.md:
+By default, Orbit uses [Vite+](https://viteplus.dev), one worktree per change, and a fast-forward onto `main` with no PR. Add a `## Workflow` block to your `AGENTS.md` with only what differs:
 
 ```md
 ## Workflow
@@ -70,7 +76,9 @@ Orbit started as [pstack](https://github.com/cursor/plugins/tree/main/pstack) by
 
 ## Maintain
 
-- Run orbit from source with `orbit link ~/Projects/orbit`.
-- Run the Check line in AGENTS.md. On each push, CI runs it plus the worktree audit, diagram drift, link, T3 grader and version tests in `tests/`.
-- Update vendored skills, listed in `skills.json`, with `/update-skills [name]`.
-- To release, bump `version` in `plugin/manifest.json`. CI fails a `plugin/` change without a higher version.
+Use these workflows when developing Orbit itself:
+
+- Link a local checkout with `orbit link ~/Projects/orbit`.
+- Run the `Check` command in `AGENTS.md`. On every push, CI also runs the worktree audit, diagram drift, link, reference, provider-name, T3 grader, and version tests in `tests/`.
+- Update vendored skills listed in `skills.json` with `/update-skills [name]`.
+- Bump `version` in `plugin/manifest.json`, `cli/package.json`, and `cli/package-lock.json`, and add a matching `CHANGELOG.md` entry in every release PR.
