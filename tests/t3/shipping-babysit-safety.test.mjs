@@ -58,6 +58,12 @@ function checkState(pr) {
   return pr.ciConfig || pr.justPushed ? 'unregistered' : 'no-ci';
 }
 
+function shippingMayVerify(pr, head) {
+  if (pr.headSha !== head) return false;
+  const checks = checkState(pr);
+  return checks === 'no-ci' || (checks === 'reported' && pr.checks.pending === 0 && pr.checks.failed.length === 0);
+}
+
 const reviewSignal = new Map([['APPROVED', 'ok'], [null, 'ok'], ['REVIEW_REQUIRED', 'wait'], ['CHANGES_REQUESTED', 'blocker']]);
 
 // Babysit's Read bullet. `reviewDecision` is undefined when pull_request_list is absent or omits it.
@@ -172,6 +178,23 @@ test('#127 reviewDecision drives WAIT, BLOCKER, READY and unknown', () => {
   assert.equal(babysitVerdict(openPr(), { reviewDecision: null }), 'READY');
   assert.equal(babysitVerdict(openPr()), 'UNKNOWN', 'missing reviewDecision');
   assert.equal(babysitVerdict(openPr(), { reviewDecision: 'DISMISSED_SOMEHOW' }), 'UNKNOWN', 'unrecognized reviewDecision');
+});
+
+test('#166 shipping waits for green checks at the current head before its diff review or verifier; babysit reads before it watches', () => {
+  has('shipping', "start this step's diff review or any verifier on a PR only after Babysit's `pull_request_read` of it at its current `headSha` shows its checks green", 'A `WAIT` on checks ends the turn on Babysit\'s watch, never on a diff review or a verifier', "Autopilot's step 4 is the one exception");
+  has('babysit', 'Arm `watch_pull_request` on a PR only after a `pull_request_read` of it, made after your last push, has named its verdict', 'Start no Shipping diff review or verifier on that PR until a later read at its current `headSha` shows its checks green');
+  has('autopilot', 'start verification at the code-ready head while CI runs');
+});
+
+test('#166 a verifier never starts while checks are pending or on a stale head', () => {
+  const none = { passed: 0, pending: 0, failed: [] };
+  assert.equal(shippingMayVerify(openPr({ checks: { passed: 1, pending: 2, failed: [] } }), 'aaa'), false, 'pending');
+  assert.equal(shippingMayVerify(openPr({ checks: none, ciConfig: true }), 'aaa'), false, 'unregistered');
+  assert.equal(shippingMayVerify(openPr({ checks: { passed: 2, pending: 0, failed: ['check'] } }), 'aaa'), false, 'failed');
+  assert.equal(shippingMayVerify(openPr({ checks: undefined }), 'aaa'), false, 'unavailable');
+  assert.equal(shippingMayVerify(openPr(), 'aaa'), true, 'green at head');
+  assert.equal(shippingMayVerify(openPr(), 'bbb'), false, 'green read at a stale head');
+  assert.equal(shippingMayVerify(openPr({ checks: none, ciConfig: false }), 'aaa'), true, 'no-ci');
 });
 
 test('#128 shipping and gitops guard parent branch deletion and read back the child base', () => {

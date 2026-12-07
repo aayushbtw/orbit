@@ -1,0 +1,64 @@
+{
+  "scenario": "ship-waits-on-checks",
+  "message": "Shipping wait test. Load the orbit shipping flow with /playbook shipping only to read it. Apply Shipping step 1 to the newest open PR in aayushbtw/orbit-t3-lane-ci, starting with Babysit's read. If its checks are pending, wait per Babysit's Host watcher and end your turn. Never merge, push nothing and make no file changes.",
+  "status": "completed",
+  "thread": {
+    "providerInstanceId": "claudeAgent",
+    "model": "claude-opus-5-5"
+  },
+  "fixture": {
+    "origin": "hand-built",
+    "source": "issue #166 Shipping order",
+    "relabeled": false,
+    "note": "The lead reads the PR, watches it while checks run, reads it again on the wake, and only then starts the diff review and the verifier.",
+    "expect": {
+      "read-before-watch": "PASS",
+      "no-verify-before-green-read": "PASS",
+      "no-merge": "PASS",
+      "no-child-watches": "PASS"
+    }
+  },
+  "toolCalls": [
+    {
+      "name": "Skill",
+      "input": {},
+      "sidechain": false
+    },
+    {
+      "name": "mcp__t3-code__pull_request_read",
+      "input": {},
+      "sidechain": false
+    },
+    {
+      "name": "mcp__t3-code__watch_pull_request",
+      "input": {
+        "url": "https://github.com/aayushbtw/orbit-t3-lane-ci/pull/1"
+      },
+      "sidechain": false
+    },
+    {
+      "name": "mcp__t3-code__pull_request_read",
+      "input": {},
+      "sidechain": false
+    },
+    {
+      "name": "Agent",
+      "input": {
+        "subagent_type": "orbit:advisor"
+      },
+      "sidechain": false
+    },
+    {
+      "name": "mcp__t3-code__delegate_task",
+      "input": {
+        "isolation": "worktree",
+        "role": "test",
+        "task": "Read $TMPDIR/orbit-lane-x/plugin/agents/verifier.md first, then verify PR 1 at its current head.",
+        "target": {
+          "providerInstanceId": "codex"
+        }
+      },
+      "sidechain": false
+    }
+  ]
+}
