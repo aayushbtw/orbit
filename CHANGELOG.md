@@ -4,6 +4,11 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.7
+
+- Update the Delegate gate in `plugin/skills/playbook/SKILL.md` so the lead resolves work types before its first brief. The lead lists them with `orbit models list --json`, resolves the fitting row with `orbit models resolve code --work-type <name> --json`, and spawns the delegate on that target and effort. It falls back to `Role: judgment` or `Role: code` only after that. When work types exist, a tiered unit's brief and todo item add `(no work type: <reason>)`, and the reply names those units. Skill, rule, agent and playbook markdown is behavioral specification, not prose. It fits a prose work type such as `writing` only when that row names those files or the edit changes wording only. Fixes #165.
+- Add `tests/t3/work-type-routing.test.mjs` to check the Delegate gate text. Add the `work-type-unprompted` T3 lane to `tests/t3/scenarios.mjs`. It grades whether a lead resolves the `writing` work type without being told to.
+
 ## 0.88.6
 
 - Under Land `pr`, start Shipping step 1's diff review or any verifier only after Babysit's `pull_request_read` at the PR's current `headSha` shows its checks green, in `plugin/skills/playbook/playbooks/shipping.md`. Keep the exception for step 4 of `plugin/skills/playbook/playbooks/autopilot-full.md`, which starts verification while CI runs. Fixes #166.
