@@ -4,6 +4,10 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.1
+
+- Make the Worktree gate's `continuationPrompt` in `plugin/docs/harness/t3-code.md` say "If Non-negotiables is not in your context, load orbit's `rules` skill first.", matching `plugin/skills/start/SKILL.md`, so a lead whose history survives the handoff skips the reload.
+
 ## 0.88.0
 
 - Let the lead apply small review-finding fixes directly, with gitops committing by path, when a finding names the exact change, touches only files already in the diff, and needs no new test or design choice. Keep the Delegate gate for every first write and every other fix round across `plugin/skills/playbook/SKILL.md`, `plugin/skills/playbook/playbooks/shipping.md`, `plugin/skills/playbook/playbooks/feature.md`, `plugin/skills/playbook/playbooks/autopilot-full.md`, and `plugin/docs/harness/t3-code.md`.
