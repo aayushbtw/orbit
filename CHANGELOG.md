@@ -4,6 +4,11 @@
 
 Before 1.0.0, a change to a rule or a flow that changes what orbit does for you bumps the minor version. A fix bumps the patch version. From 1.0.0 on, a change of that kind will bump the major version.
 
+## 0.88.8
+
+- Make the Worktree gate in `plugin/skills/playbook/SKILL.md` and `plugin/docs/harness/t3-code.md` add a fresh worktree off `origin/<trunk>` when the thread's bound worktree is on another task's branch, as for a sequential PR, and never switch branches in place in the bound worktree. Note in the `Open a PR` row that a sequential PR's worktree takes the binding-mismatch path.
+- Have Shipping step 7 in `plugin/skills/playbook/playbooks/shipping.md` remove each sequential worktree the thread made with `git worktree add` once its task lands.
+
 ## 0.88.7
 
 - Update the Delegate gate in `plugin/skills/playbook/SKILL.md` so the lead resolves work types before its first brief. The lead lists them with `orbit models list --json`, resolves the fitting row with `orbit models resolve code --work-type <name> --json`, and spawns the delegate on that target and effort. It falls back to `Role: judgment` or `Role: code` only after that. When work types exist, a tiered unit's brief and todo item add `(no work type: <reason>)`, and the reply names those units. Skill, rule, agent and playbook markdown is behavioral specification, not prose. It fits a prose work type such as `writing` only when that row names those files or the edit changes wording only. Fixes #165.
