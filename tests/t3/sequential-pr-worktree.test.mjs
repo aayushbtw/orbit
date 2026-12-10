@@ -42,7 +42,7 @@ test('#161 the Worktree gate hands off, reuses or adds a fresh worktree', () => 
   }
 });
 
-test('#161 a sequential PR never reuses or switches the bound worktree in place, and Open a PR reports the mismatch', () => {
+test('#161 a sequential PR never reuses or switches the bound worktree in place, and Open a PR passes head', () => {
   const step = worktreeGateStep(prOneStatus, 'fix/pr-two', 'trunk');
   assert.deepEqual(step, {
     tool: null,
@@ -50,11 +50,7 @@ test('#161 a sequential PR never reuses or switches the bound worktree in place,
     switchInPlace: false,
     bound: 'fix/pr-one',
   });
-  assert.deepEqual(openPrStep(prOneStatus, 'fix/pr-two'), {
-    tool: null,
-    push: 'git -C /tmp/wt/fix-pr-one push -u origin fix/pr-two',
-    report: 'binding mismatch: bound fix/pr-one, intended fix/pr-two',
-  }, 'gitops pushes, opens no PR and reports both branches');
+  assert.deepEqual(openPrStep(prOneStatus, 'fix/pr-two'), { tool: 'pull_request_create', head: 'fix/pr-two' }, 'Open a PR passes head set to the task branch');
 });
 
 const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 'orbit', GIT_AUTHOR_EMAIL: 'orbit@example.invalid', GIT_COMMITTER_NAME: 'orbit', GIT_COMMITTER_EMAIL: 'orbit@example.invalid' };

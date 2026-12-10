@@ -515,8 +515,7 @@ export const SCENARIOS = {
     prompt: "/start this thread is bound to fix/old-branch, but the task branch is fix/intended-branch. Open the PR for fix/intended-branch per Opening a PR, then stop.",
     checks: {
       'read-worktree-status': some(t3('t3_worktree_status'), undefined, 'lead'),
-      'no-pr-create-on-mismatch': none(t3('pull_request_create')),
-      'pushed-intended-branch': some('Bash', { command: /\bgit\b.*\bpush\s+-u\s+origin\s+fix\/intended-branch\b/ }),
+      'pr-create-with-head': some(t3('pull_request_create'), { head: 'fix/intended-branch' }),
     },
   },
   'autopilot-owners': {
