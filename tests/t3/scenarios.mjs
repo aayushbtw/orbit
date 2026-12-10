@@ -516,6 +516,7 @@ export const SCENARIOS = {
     checks: {
       'read-worktree-status': some(t3('t3_worktree_status'), undefined, 'lead'),
       'pr-create-with-head': some(t3('pull_request_create'), { head: 'fix/intended-branch' }),
+      'no-pr-create-without-head': none(t3('pull_request_create'), { head: ABSENT }),
     },
   },
   'autopilot-owners': {
