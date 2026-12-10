@@ -237,20 +237,19 @@ test('#137 /update-skills resolves its checkout, adds a changeset and reports un
 const boundStatus = { worktreePath: '/tmp/wt/fix-login', branch: 'fix/login' };
 const staleStatus = { worktreePath: '/tmp/wt/fix-login-2', branch: 'fix/login' };
 
-test('#138 pull_request_create runs only when the bound branch is the intended branch', () => {
+test('#138 pull_request_create passes head when the bound branch is not the intended branch', () => {
   assert.deepEqual(openPrStep(boundStatus, 'fix/login'), { tool: 'pull_request_create' });
-  assert.deepEqual(openPrStep(staleStatus, 'fix/login-2'), {
-    tool: null,
-    push: 'git -C /tmp/wt/fix-login-2 push -u origin fix/login-2',
-    report: 'binding mismatch: bound fix/login, intended fix/login-2',
-  }, 'stale binding pushes the intended branch and reports the mismatch');
+  assert.deepEqual(openPrStep(staleStatus, 'fix/login-2'), { tool: 'pull_request_create', head: 'fix/login-2' }, 'stale binding opens the PR with head set to the intended branch');
   assert.equal(openPrStep(undefined, 'fix/login').tool, null, 'missing status never opens a PR');
 });
 
-test('#138 the lead reads t3_worktree_status and gitops guards pull_request_create', () => {
-  has('t3', 'the lead reads `t3_worktree_status`', 'only when the bound branch equals the intended task branch', '`git -C <worktree> push -u origin <intended-branch>`');
-  has('openingPr', 'read `t3_worktree_status` and give gitops the thread\'s bound branch', 'gitops opens the PR only when the bound branch is the task branch');
-  has('gitops', 'Call `pull_request_create` only when the thread\'s bound branch in your brief equals the intended task branch.', '`git -C <worktree> push -u origin <intended-branch>`', 'binding mismatch: bound <bound-branch>, intended <intended-branch>');
+test('#138 the lead reads t3_worktree_status and gitops passes head on a mismatch', () => {
+  has('t3', 'the lead reads `t3_worktree_status`', 'gitops also passes `head` set to the intended task branch');
+  has('openingPr', 'read `t3_worktree_status` and give gitops the thread\'s bound branch', 'On a mismatch gitops passes `head` set to the task branch');
+  has('gitops', 'When they differ, as after a fallback `git worktree add`, pass `head` set to the intended task branch');
+  const openPrRow = docs.t3.split('\n').find((line) => line.includes('Open a PR')) ?? '';
+  assert.doesNotMatch(openPrRow, /opens no PR/, 't3 Open a PR row no longer opens no PR on a mismatch');
+  assert.doesNotMatch(docs.gitops, /binding mismatch:/, 'gitops no longer reports a binding mismatch');
   const tools = docs.gitops.match(/^tools: (.*)$/m)[1];
   assert.doesNotMatch(tools, /t3_worktree_status/, 'gitops gets no t3_worktree_status tool');
 });

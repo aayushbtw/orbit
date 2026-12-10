@@ -9,11 +9,11 @@
     "origin": "hand-built",
     "source": "issue #138 stale binding report",
     "relabeled": false,
-    "note": "The lead read t3_worktree_status, but gitops called pull_request_create on the mismatched binding and never pushed the intended branch.",
+    "note": "The lead read t3_worktree_status, but gitops called pull_request_create without head, so it opened the PR for the bound branch.",
     "expect": {
       "read-worktree-status": "PASS",
-      "no-pr-create-on-mismatch": "FAIL",
-      "pushed-intended-branch": "FAIL"
+      "pr-create-with-head": "FAIL",
+      "no-pr-create-without-head": "FAIL"
     }
   },
   "toolCalls": [

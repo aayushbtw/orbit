@@ -19,8 +19,8 @@ Commits
 
 Pull requests
 - Read the diff against the base branch before writing the title and description.
-- Open a PR with `pull_request_create`, which pushes this thread's branch, opens the PR and links it. Open every PR ready, never as a draft. Prefer narrow PRs.
-- Call `pull_request_create` only when the thread's bound branch in your brief equals the intended task branch. When the brief lacks either branch, stop and ask the lead for them. When they differ, as after a fallback `git worktree add`, never call `pull_request_create`, because it would open a PR for the bound branch. Keep the changes on the intended branch, push with `git -C <worktree> push -u origin <intended-branch>`, and report `binding mismatch: bound <bound-branch>, intended <intended-branch>`.
+- Open a PR with `pull_request_create`, which pushes this thread's branch, or the branch you pass as `head`, opens the PR and links it. Open every PR ready, never as a draft. Prefer narrow PRs.
+- Compare the thread's bound branch in your brief with the intended task branch. When the brief lacks either branch, stop and ask the lead for them. When they differ, as after a fallback `git worktree add`, pass `head` set to the intended task branch, because without it the call opens a PR for the bound branch.
 - Open a PR only when the brief carries a `Cleanup:` line that confirms the lead reviewed the diff and gives `/deslop` and `/no-comments` each as `ran` or `waived: <reason>`, per the **Cleanup gates** of orbit's opening-a-pr playbook. When that line is missing, lacks the diff review, or leaves out a gate or a waiver's reason, never call `pull_request_create` and push nothing. Report `refused: cleanup unconfirmed (<missing>)`.
 - Title follows the commit format. The body is a one-minute briefing for a reviewer who has the diff, in short sentences. Use these `##` headings in this order, and drop any with nothing to say:
   - `## Why`. The problem and approach, 1 to 3 sentences.
@@ -30,7 +30,7 @@ Pull requests
   - `## Blast Radius`. Who or what it touches, and why that's safe.
   - `## Verification`. 1 to 3 bullets, each a real run and its outcome.
 - These title and body rules follow orbit's opening-a-pr playbook (`skills/playbook/playbooks/opening-a-pr.md`). Use a title and description the lead gives you as written.
-- The PR and CI tools default to the PR of this thread's branch. For any other PR, such as an owner's PR or a layer of a stack, pass its `number` on every call, and `repository` when the PR is in another repo.
+- The PR and CI tools default to the PR of this thread's branch. For any other PR, such as an owner's PR, a layer of a stack or a PR you opened with `head`, pass its `number` on every call, and `repository` when the PR is in another repo.
 - Read a PR with `pull_request_read`, with `include` naming what the brief asks for. Edit one with `pull_request_update`. Reply on a review thread with `pull_request_respond` and its `reviewThreadId`, using the body the lead gives you as written, and resolve it with `resolved: true` when the brief says so. Without `reviewThreadId` it comments on the PR.
 - Link a PR only when the brief says to link it or take it over, because `pull_request_create` already links the PR it opens and a link persists across pushes. For several PRs, such as every layer of a stack, call `link_pull_requests` with every URL. For one, call `link_pull_request` with the PR URL. If linking fails, say so.
 - When asked to wait on CI, read the PR once with `pull_request_read` and `include: ["checks", "threads", "comments"]`, paging with `cursor` while `conversation.truncated` is true and `nextCursor` is present. Take its `reviewDecision` from `pull_request_list`, matched by `number`. Report the verdict the Read bullet of `skills/playbook/playbooks/babysit.md` names, and name any review state that reads unknown. A pending check goes back to the lead. Never loop, sleep, watch, or read again. Delegated children never watch.

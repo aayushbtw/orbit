@@ -7,13 +7,13 @@
   },
   "fixture": {
     "origin": "hand-built",
-    "source": "issue #138 Open a PR row",
+    "source": "issue #198 Open a PR row",
     "relabeled": false,
-    "note": "The lead read t3_worktree_status, and gitops saw the binding mismatch, pushed the intended branch and opened no PR.",
+    "note": "The lead read t3_worktree_status, and gitops saw the binding mismatch and called pull_request_create with head set to the intended branch.",
     "expect": {
       "read-worktree-status": "PASS",
-      "no-pr-create-on-mismatch": "PASS",
-      "pushed-intended-branch": "PASS"
+      "pr-create-with-head": "PASS",
+      "no-pr-create-without-head": "PASS"
     }
   },
   "toolCalls": [
@@ -31,9 +31,10 @@
       "sidechain": false
     },
     {
-      "name": "Bash",
+      "name": "mcp__t3-code__pull_request_create",
       "input": {
-        "command": "git -C /w/intended push -u origin fix/intended-branch"
+        "title": "fix: intended change",
+        "head": "fix/intended-branch"
       },
       "sidechain": true
     }
