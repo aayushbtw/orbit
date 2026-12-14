@@ -24,6 +24,8 @@ When `orbit setup` or `orbit install` runs in a T3 terminal, it calls T3's `orch
 | `claudeAgent` | `claude` |
 | `grok` | `grok` |
 
+T3 retired the `grok` driver on 2026-11-30 and reports that provider as disabled, so the picker preselects the `grok` host only when you saved it earlier. The `grok` host now serves only the Grok CLI outside T3. T3's replacement, Grok Build, has driver kind `cursor`, which maps to no host. It reads Orbit's skills through the `agents` or `claude` host, so pick one of those for it.
+
 The `agents` host has no T3 driver, so setup detects it on disk only. The picker hints list each provider instance id as enabled or disabled. The call checks availability only and never authenticates you. Sign-in stays with T3 or the provider. The same response fills the model capability cache that `orbit models sync` writes.
 
 Outside T3, or when the bridge call fails, setup preselects your saved host choices and the hosts it detects on disk. `--host <id>`, `--all`, and `--yes` work the same in both cases.
@@ -40,7 +42,7 @@ Every host registration points to `~/.config/orbit/current`, so upgrades and rol
 
 ## Register T3 providers
 
-Orbit includes host adapters for Antigravity (`~/.gemini/config/skills.json`), Codex (`~/.codex/skills/orbit`), Agent Skills (`~/.agents/skills/orbit`), Claude Code (`~/.claude/skills/`), and Grok (`~/.grok/skills/`).
+Orbit includes host adapters for Antigravity (`~/.gemini/config/skills.json`), Codex (`~/.codex/skills/orbit`), Agent Skills (`~/.agents/skills/orbit`), Claude Code (`~/.claude/skills/`), and the Grok CLI (`~/.grok/skills/`).
 
 Manage host registrations with `orbit hosts`:
 
@@ -95,7 +97,7 @@ Panel seats and catalog commands follow these rules:
 - **Panel seats.** `interrogate` and `arena` accept comma-separated role names, `other-family`, or `<provider>/<model>[@effort]` targets. `--effort` is rejected on both panels because each seat sets its own `@<effort>`.
 - **Arena judge.** Pass `--judge <seat>` in the CLI using the same seat syntax. In `AGENTS.md`, write `judge=<seat>` inside the Model cell, such as `| arena | | judgment, code, judge = other-family | |`. Malformed panel entries show up as project config errors in `orbit status` and `orbit doctor`.
 - **Catalog sync.** `orbit models sync` fetches live providers and options from T3 when run inside a T3 terminal, or reads a JSON file with `--from <file>`.
-- **Target resolution and validation.** `orbit models resolve <task>` outputs the exact `delegate_task` payload, including provider-native option keys (`effort`, `reasoningEffort`, `thought_level`), retry escalations, and family checks. `orbit doctor` validates every configured target against the synced catalog and reports malformed `.orbit/config.json` files.
+- **Target resolution and validation.** `orbit models resolve <task>` outputs the exact `delegate_task` payload, including provider-native option keys (`effort`, `reasoningEffort`, `thought_level`), retry escalations, and family checks. Its `target.options` is an object that maps each option id to its value. `orbit doctor` validates every configured target against the synced catalog and reports malformed `.orbit/config.json` files.
 
 Manage saved model presets with `orbit profile`:
 
