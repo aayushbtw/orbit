@@ -119,7 +119,7 @@ test('resolves provider-native effort options for Claude, Codex ultra, and Antig
     target: {
       providerInstanceId: 'claudeAgent',
       model: 'claude-opus-5-5',
-      options: [{ id: 'effort', value: 'ultrathink' }],
+      options: { effort: 'ultrathink' },
     },
   });
 
@@ -128,7 +128,7 @@ test('resolves provider-native effort options for Claude, Codex ultra, and Antig
     target: {
       providerInstanceId: 'antigravity',
       model: 'gemini-4-neon',
-      options: [{ id: 'thought_level', value: 'medium' }],
+      options: { thought_level: 'medium' },
     },
   });
 
@@ -137,9 +137,28 @@ test('resolves provider-native effort options for Claude, Codex ultra, and Antig
     target: {
       providerInstanceId: 'codex',
       model: 'gpt-6.2-sol',
-      options: [{ id: 'reasoningEffort', value: 'ultra' }],
+      options: { reasoningEffort: 'ultra' },
     },
   });
+});
+
+test('options are an object on the target and every candidate, and explicit options win over effort', () => {
+  json(
+    'models', 'set', 'code', 'claudeAgent/claude-opus-5-5',
+    '--effort', 'high', '--option', 'fastMode=true', '--option', 'effort=max', '--fallback', 'codex/gpt-6.2-sol',
+  );
+  const resolved = json('models', 'resolve', 'code');
+  expect(resolved.target.options).toEqual({ effort: 'max', fastMode: true });
+  expect(resolved.candidates.map((c: Item) => c.options)).toEqual([
+    { effort: 'max', fastMode: true },
+    { reasoningEffort: 'high', effort: 'max', fastMode: true },
+  ]);
+  expect(run('models', 'resolve', 'code').stdout.trim())
+    .toBe('code -> claudeAgent/claude-opus-5-5 (effort=max,fastMode=true) [delegate]');
+
+  json('models', 'set', 'writing', 'claudeAgent/claude-opus-5-5');
+  expect(json('models', 'resolve', 'writing').target.options).toEqual({});
+  expect(run('models', 'resolve', 'writing').stdout.trim()).toBe('writing -> claudeAgent/claude-opus-5-5 [delegate]');
 });
 
 test('resolves other-family roster with family checks, disabled skips, cap of 3, and verify policy', () => {
@@ -315,13 +334,13 @@ test('arena accepts comma-separated runner seats and validates --judge', () => {
   expect(panel.seats[0].target).toMatchObject({
     providerInstanceId: 'claudeAgent',
     model: 'claude-fable-5-2',
-    options: [{ id: 'effort', value: 'high' }],
+    options: { effort: 'high' },
   });
   expect(panel.seats[1].mode).toBe('inherit');
   expect(panel.seats[2].target).toMatchObject({
     providerInstanceId: 'grok',
     model: 'grok-4.7',
-    options: [{ id: 'reasoningEffort', value: 'medium' }],
+    options: { reasoningEffort: 'medium' },
   });
 });
 
@@ -368,7 +387,7 @@ test('interrogate and arena read AGENTS.md ### Models overrides below .orbit/con
   expect(interrogate.seats[0].target).toMatchObject({
     providerInstanceId: 'codex',
     model: 'gpt-6.2-sol',
-    options: [{ id: 'reasoningEffort', value: 'high' }],
+    options: { reasoningEffort: 'high' },
   });
   expect(interrogate.seats[1]).toMatchObject({ task: 'judgment', mode: 'inherit' });
 

@@ -1316,7 +1316,7 @@ function escalationDriver(plan: Plan, observe: (checkpoint: string, value: unkno
         const picked = r.mode === 'inherit' ? 'inherit'
           : r.mode === 'alias' ? (r.alias ?? '')
             : r.target ? `${r.target.providerInstanceId}/${r.target.model}` : `mode ${r.mode}`;
-        const options = r.target ? Object.fromEntries(r.target.options.map((o) => [o.id, o.value])) : null;
+        const options = r.target ? r.target.options : null;
         return { task, tries, target: picked, effort: r.requestedEffort ?? '', options };
       } catch (error) {
         return { task, tries, error: world.mask(message(error)) };

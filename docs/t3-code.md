@@ -17,9 +17,9 @@ Every T3 provider loads orbit through the same `orbit` CLI path. Orbit ships no 
 
 `orbit setup` and `orbit hosts sync` stage the bundle at `~/.config/orbit/current`, register `plugin/skills` with each configured or detected host, and write a marked rules block into each host's user-wide instructions file. Those files are `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, and `~/.gemini/config/AGENTS.md`. That block tells the lead to load the `rules` skill before its first reply.
 
-In a T3 terminal, `orbit setup` reads `orchestrator_capabilities` once and preselects each host whose T3 provider instance is enabled. That check shows availability only, and sign-in stays with T3 or the provider. [Install and upgrade](cli.md#install-and-upgrade) lists the driver mapping and the fallback outside T3.
+In a T3 terminal, `orbit setup` reads `orchestrator_capabilities` once and preselects each host whose T3 provider instance is enabled. That check shows availability only, and sign-in stays with T3 or the provider. T3 retired its `grok` driver on 2026-11-30 and lists that provider as disabled, so the picker no longer preselects the `grok` host unless you saved it earlier. [Install and upgrade](cli.md#install-and-upgrade) lists the driver mapping and the fallback outside T3.
 
-Skill registration matches each host's layout. The `orbit` CLI creates per-skill symlinks in `~/.claude/skills/` and `~/.grok/skills/`, a directory link in `~/.codex/skills/orbit` and `~/.agents/skills/orbit`, and an entry in Antigravity's `~/.gemini/config/skills.json`. `/setup` reads `orbit doctor --json` and offers `orbit hosts sync` when a registration drifts.
+Skill registration matches each host's layout. The `orbit` CLI creates per-skill symlinks in `~/.claude/skills/` and `~/.grok/skills/`, a directory link in `~/.codex/skills/orbit` and `~/.agents/skills/orbit`, and an entry in Antigravity's `~/.gemini/config/skills.json`. The `grok` host serves only the Grok CLI outside T3. T3's replacement, Grok Build, has driver kind `cursor` and never reads `~/.grok`. It reads orbit's skills through the `agents` or `claude` host. `/setup` reads `orbit doctor --json` and offers `orbit hosts sync` when a registration drifts.
 
 ## Any lead
 
@@ -45,7 +45,7 @@ Each subagent probes for itself, because T3 hides some tools, such as PR watch t
 
 The provider and checkout requirement decide where a child runs, not the model. Only `delegate_task` opens a child thread under the lead.
 
-- A child on the lead's provider that shares the checkout runs through the lead's native subagent tool, nested in the lead's thread, with the orbit agent file named in its brief.
+- A child on the lead's provider that shares the checkout runs through the lead's native subagent tool, nested in the lead's thread, with the orbit agent file named in its brief. When more of these children run at once than that tool has slots for, the extra ones run as same-provider `delegate_task` children with `isolation: "shared"`. The limit of four agents that build, test or run the app still holds.
 - A child on the lead's provider that needs its own checkout, or runs while the lead keeps working, runs as a same-provider `delegate_task` child, as [Give a child its own checkout](#give-a-child-its-own-checkout) explains.
 - A child on another provider always runs through `delegate_task`. Panel seats and verifier seats on another family run there, as [Fill a panel seat on another family](#fill-a-panel-seat-on-another-family) explains. Spawns whose Models row names another provider also run there, as [Run a row on another provider](#run-a-row-on-another-provider) explains.
 - Code writers, gitops, and other children move to another provider only when their Models row names one. Because orbit ships no native plugin agents or hooks on any provider, the brief enforces agent `tools` limits and frontmatter `effort` on every provider alike.
@@ -74,11 +74,11 @@ Every provider runs orbit through the same CLI path, with no provider-specific h
 
 A review panel fills one seat on a model family other than the session's family. Orbit assumes no provider beyond the lead's own, so every cross-family seat comes from a provider you listed and is checked at run time.
 
-- The lead calls `orchestrator_capabilities` once per thread and reuses the result. It calls the tool again only after an error, after a user-named provider change, or with `search` to check an explicit model named in the Models table.
+- The lead calls `orchestrator_capabilities` once per thread and reuses the result. It calls the tool again only after an error, after a user-named provider change, or to look up a model named in the Models table.
 - The `other-family` row comes from `.orbit/config.json`, else the project's `AGENTS.md`, else Orbit's [user-wide configuration](cli.md). Its Model cell holds the ordered provider roster.
 - An empty cell runs the skill's session-family seat and reports that no cross-family seat is configured. `inherit` runs the session-family seat with no extra notice.
 - A list tries at most three listed providers outside the session's family, in list order, and never tries an unlisted provider.
-- An explicit model pick is checked with `search` before the lead marks it unavailable.
+- The lead checks an explicit model pick with `search` before it marks the model unavailable. When `search` does not find the model, the lead calls once more with `refresh: true`, which makes T3 read the providers' model catalogs again.
 - Every unavailable entry appears in the reply with its reason, whether it failed a preflight check or its child failed.
 - A read-only panel seat runs through `delegate_task` without editing files, and its child thread is settled when it returns.
 - Code-writing seats never take a roster seat. They run on the lead's provider unless their own Models row names another.
@@ -96,7 +96,7 @@ The family check inspects the model id as well as the provider. A provider's `dr
 
 The lead reads the session's family word from `inheritedModel` rather than from the provider's full model list, because an aggregator lead lists models from several families. When `inheritedModel` is an alias such as `opus`, the lead takes the family word from the first model on the session provider whose `id` holds that alias. If neither yields a family word, or if the candidate model is opaque, such as `auto` or `default`, the seat runs with a `family unverified` label.
 
-`/setup` recommends the first three enabled providers, ranked Codex, Muse, Gemini, and Grok. Because a seat counts its three candidates after filtering, a fourth listed entry can still run when an earlier entry fails a check.
+`/setup` recommends the first three enabled providers, ranked Codex, Muse, Gemini, and Grok (driver kind `cursor`). Because a seat counts its three candidates after filtering, a fourth listed entry can still run when an earlier entry fails a check.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/provider-selection-dark.svg">
@@ -107,7 +107,7 @@ The lead reads the session's family word from `inheritedModel` rather than from 
 
 T3 routes separate checkouts and background agents through `delegate_task`, never through an `Agent` call with `isolation: "worktree"` or a background `Agent`. The adapter's **Where a child runs** table picks the path based on what the child needs.
 
-- **Shared checkout or read-only.** Foreground `Agent` with no worktree. This covers the `how` explainer, the advisor, session-family judges, audit and verify lanes, read-only swarm workers, gitops, and serial delegates. A verify lane reads the head SHA from a `git archive -o` export.
+- **Shared checkout or read-only.** Foreground `Agent` with no worktree, or a `delegate_task` with `isolation: "shared"` past the lead's native slots. This covers the `how` explainer, the advisor, session-family judges, audit and verify lanes, read-only swarm workers, gitops, and serial delegates. A verify lane reads the head SHA from a `git archive -o` export.
 - **Separate checkout.** Same-provider `delegate_task` with `isolation: "worktree"` and `mode: "async"`. This covers parallel delegates, arena runners, interrogate adversaries, writing swarm workers, and the native verifier.
 - **Autopilot owner.** The build round runs as a same-provider `delegate_task` with `isolation: "worktree"` and `mode: "async"`, so the root thread keeps running and starts the next owner as one finishes. The owner pushes, opens its PR, reads its state once with `pull_request_read`, and returns. The root babysits the PR. Each later fix, rebase, or merge round runs in the root thread as a foreground `Agent` in the owner's existing worktree.
 

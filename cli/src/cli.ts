@@ -989,7 +989,7 @@ modelCommand.command('resolve <task>')
         return `${resolved.task}: ${JSON.stringify(resolved.seats)}`;
       }
       if (resolved.target) {
-        const optsText = resolved.target.options.map((o) => `${o.id}=${String(o.value)}`).join(',');
+        const optsText = Object.entries(resolved.target.options).map(([id, value]) => `${id}=${String(value)}`).join(',');
         return `${resolved.task} -> ${resolved.target.providerInstanceId}/${resolved.target.model}${optsText ? ` (${optsText})` : ''} [${resolved.mode}]`;
       }
       return `${resolved.task} -> ${resolved.mode}${resolved.alias ? ` (${resolved.alias})` : ''}`;
