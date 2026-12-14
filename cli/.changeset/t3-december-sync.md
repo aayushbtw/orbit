@@ -7,5 +7,5 @@
 - When a command waits on you, such as a CLI sign-in, the thread now shows Input and alerts you.
 - A scheduled check that finds nothing to report now ends without a reply, so T3 settles the thread and sends no notification.
 - When more agents run at once than the lead's own subagent tool allows, the extra ones run as T3 child threads in the same checkout. The limit of four agents that build, test or run the app still holds.
-- Before orbit reports a model as unavailable, it has T3 refresh the model catalogs once.
+- Before the lead reports a model as not listed, it has T3 refresh the model catalogs once.
 - `/setup` now recommends Grok through T3's Grok Build provider (`cursor`), because T3 retired the `grok` provider.
