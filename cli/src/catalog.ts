@@ -194,17 +194,16 @@ export function modelEffortOption(model?: ProviderModel): ProviderOption | undef
     ?? model.options.find((opt) => Array.isArray(opt.values) && opt.values.some((v) => v === 'medium' || v === 'high'));
 }
 
-/** Convert an effort string and explicit options into provider-native target.options. */
 export function buildTargetOptions(
   model: ProviderModel | undefined,
   effort: string | undefined,
   explicitOptions?: Record<string, string | boolean>,
 ): {
-  options: Array<{ id: string; value: string | boolean }>;
+  options: Record<string, string | boolean>;
   unverifiedEffort: boolean;
   skippedEffortReason?: string;
 } {
-  const mapped = new Map<string, string | boolean>();
+  const options: Record<string, string | boolean> = {};
   let unverifiedEffort = false;
   let skippedEffortReason: string | undefined;
 
@@ -212,7 +211,7 @@ export function buildTargetOptions(
     const option = modelEffortOption(model);
     if (option) {
       if (!Array.isArray(option.values) || option.values.includes(effort)) {
-        mapped.set(option.id, effort);
+        options[option.id] = effort;
       } else {
         skippedEffortReason = `effort "${effort}" is not supported by ${model?.id ?? 'model'} (${option.id}: ${option.values.join(', ')})`;
       }
@@ -223,14 +222,8 @@ export function buildTargetOptions(
     }
   }
 
-  if (explicitOptions) {
-    for (const [id, value] of Object.entries(explicitOptions)) {
-      mapped.set(id, value);
-    }
-  }
-
   return {
-    options: [...mapped.entries()].map(([id, value]) => ({ id, value })),
+    options: { ...options, ...explicitOptions },
     unverifiedEffort,
     skippedEffortReason,
   };

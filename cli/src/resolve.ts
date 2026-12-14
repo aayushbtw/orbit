@@ -27,7 +27,7 @@ const FAMILY_VENDORS: Record<string, string> = {
 export interface DelegateTarget {
   providerInstanceId: string;
   model: string;
-  options: Array<{ id: string; value: string | boolean }>;
+  options: Record<string, string | boolean>;
   familyVerified: boolean;
   modelVerified: boolean;
   unverifiedEffort?: boolean;
