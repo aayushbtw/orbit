@@ -1,5 +1,21 @@
 # @aayushbtw/orbit
 
+## 0.90.0
+
+### Minor Changes
+
+- [#200](https://github.com/aayushbtw/orbit/pull/200) [`7f2d3bd`](https://github.com/aayushbtw/orbit/commit/7f2d3bdc96e4b8511eb854ff87073b8e6d71df4a) - **Breaking:** `orbit models resolve --json` now gives `target.options` as an object, such as `{"effort": "high"}`, instead of a list of `{id, value}` entries. Orbit passes the same object to T3's `delegate_task`.
+
+  - When a command waits on you, such as a CLI sign-in, the thread now shows Input and alerts you.
+  - A scheduled check that finds nothing to report now aims to end without a reply, so T3 can settle the thread with no notification. In tests with child threads, Claude and Neon still sent one short line, so expect a notification for that line.
+  - When more agents run at once than the lead's own subagent tool allows, the extra ones run as T3 child threads in the same checkout. The limit of four agents that build, test or run the app still holds.
+  - Before the lead reports a model as not listed, it has T3 refresh the model catalogs once.
+  - `/setup` now recommends Grok through T3's Grok Build provider (`cursor`), because T3 retired the `grok` provider.
+
+### Patch Changes
+
+- [#199](https://github.com/aayushbtw/orbit/pull/199) [`b15a534`](https://github.com/aayushbtw/orbit/commit/b15a534df4ceadde3d887f08c5f45a544295c5da) - On a branch mismatch gitops now opens the task branch's PR by passing `head` to `pull_request_create`, and an issue on orbit from another project passes orbit's `projectId` from `t3_project_list`.
+
 ## 0.89.2
 
 - `orbit models` merges `.orbit/config.json`, the AGENTS.md Models table and the user profile cell by cell for work types as well as roles. A blank Model or Use for cell on an AGENTS.md work-type row, or on a JSON `tasks` key that names a work type, now falls through to the next layer instead of becoming `inherit` or the work type's name. Each cell's `targetSource` and `effortSource` name the layer that supplied it.
