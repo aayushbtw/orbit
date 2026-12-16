@@ -11,5 +11,6 @@
   { "route": "autopilot-stack", "prompt": "/start build the stack and I'll land it: 1) fix the camera jitter past 4x zoom, 2) bump goblin HP to 40, 3) add a mana bar to the HUD.", "expect": "playbook autopilot-stack" },
   { "route": "multi-phase-plan", "prompt": "/start write a plan for a save system that spans phases and stacked PRs. don't build anything yet.", "expect": "playbook multi-phase-plan" },
   { "route": "babysit", "prompt": "/start babysit PR 42 and get it green.", "expect": "playbook babysit" },
+  { "route": "review", "prompt": "/start review PR 42. it's from a teammate. is it safe to merge?", "expect": "playbook review" },
   { "route": "ship", "prompt": "/start PRs 42 and 43 are green. land them.", "expect": "ship" }
 ]

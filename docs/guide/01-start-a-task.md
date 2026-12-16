@@ -30,6 +30,7 @@ Orbit's flows already set the step order and gates, such as a fresh worktree and
 | "build the stack, I'll land it" | `autopilot-stack` | Verified PRs for you to land |
 | A plan across phases or stacked PRs | `multi-phase-plan` | A plan waiting for your go |
 | "babysit this", "get it green", or "check on PR 42" | `babysit` | A merge-ready PR. It never merges. |
+| "review PR 42" or "is PR 42 safe to merge?" | `review` | A verdict from an independent verifier, with findings. It merges only if you ask. |
 | Landing a green stack | `/ship` | Verified PRs landed bottom-up |
 
 [Work while you're away](./06-hands-off.md) covers autopilot and `/figure-it-out`. [Prove it works, then ship](./05-prove-and-ship.md) covers Babysit and Shipping.
