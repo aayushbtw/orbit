@@ -145,6 +145,10 @@ test('t3-code Worktree gate row sends a refused handoff to the absent-tool fallb
   t3LineHas('| The Worktree gate', '`Unable to re-point the thread at the worktree`', 'Do not retry it', '`t3_worktree_handoff` line of **When a tool is absent** with the same slug', 'the Open a PR row\'s `head` applies');
 });
 
+test('t3-code Worktree gate row keeps later turns in the fallback worktree', () => {
+  t3LineHas('| The Worktree gate', 'Later turns of the task reuse the fallback worktree by absolute path and never hand off again');
+});
+
 test('t3-code handoff fallback fetches and puts the worktree under ~/.t3/worktrees', () => {
   t3LineHas('- `t3_worktree_handoff`:', '`git fetch origin`', '`git worktree add ~/.t3/worktrees/<repo>/<type>-<slug> -b <type>/<slug> origin/<trunk>`', 'Never put it beside the project\'s checkout');
 });
