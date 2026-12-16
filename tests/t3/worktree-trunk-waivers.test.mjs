@@ -240,15 +240,19 @@ const staleStatus = { worktreePath: '/tmp/wt/fix-login-2', branch: 'fix/login' }
 test('#138 pull_request_create passes head when the bound branch is not the intended branch', () => {
   assert.deepEqual(openPrStep(boundStatus, 'fix/login'), { tool: 'pull_request_create' });
   assert.deepEqual(openPrStep(staleStatus, 'fix/login-2'), { tool: 'pull_request_create', head: 'fix/login-2' }, 'stale binding opens the PR with head set to the intended branch');
+  assert.deepEqual(openPrStep({ attached: false, branch: null }, 'fix/login'), { tool: 'pull_request_create', head: 'fix/login' }, 'no bound branch is a mismatch');
   assert.equal(openPrStep(undefined, 'fix/login').tool, null, 'missing status never opens a PR');
+  assert.equal(openPrStep({ attached: false, branch: null }, undefined).tool, null, 'missing intended branch never opens a PR');
 });
 
 test('#138 the lead reads t3_worktree_status and gitops passes head on a mismatch', () => {
   has('t3', 'the lead reads `t3_worktree_status`', 'gitops also passes `head` set to the intended task branch');
   has('openingPr', 'read `t3_worktree_status` and give gitops the thread\'s bound branch', 'On a mismatch gitops passes `head` set to the task branch');
   has('gitops', 'When they differ, as after a fallback `git worktree add`, pass `head` set to the intended task branch');
-  const openPrRow = docs.t3.split('\n').find((line) => line.includes('Open a PR')) ?? '';
+  has('gitops', 'A bound branch of `none` differs too', 'When the brief does not state the bound branch or the task branch, stop');
+  const openPrRow = docs.t3.split('\n').find((line) => line.startsWith('| Open a PR |')) ?? '';
   assert.doesNotMatch(openPrRow, /opens no PR/, 't3 Open a PR row no longer opens no PR on a mismatch');
+  assert.ok(openPrRow.includes('When the status gives no branch, the brief says `bound branch: none`, which is a mismatch.'), 't3 Open a PR row states a missing bound branch');
   assert.doesNotMatch(docs.gitops, /binding mismatch:/, 'gitops no longer reports a binding mismatch');
   const tools = docs.gitops.match(/^tools: (.*)$/m)[1];
   assert.doesNotMatch(tools, /t3_worktree_status/, 'gitops gets no t3_worktree_status tool');

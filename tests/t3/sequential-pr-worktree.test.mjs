@@ -135,6 +135,24 @@ test('#161 t3-code Worktree gate row forbids switching the bound worktree in pla
   has('t3', 'on another task\'s branch', 'Never switch branches in place in the bound worktree', 'reports the new branch for the thread\'s settled children', 'A sequential PR\'s worktree is such a fallback');
 });
 
-test('#161 shipping step 7 removes each sequential worktree', () => {
-  has('shipping', 'each sequential worktree the thread made with `git worktree add`');
+const t3LineHas = (start, ...fragments) => {
+  const lines = docs.t3.split('\n').filter((l) => l.startsWith(start));
+  assert.equal(lines.length, 1, `t3 has one line that starts ${JSON.stringify(start)}`);
+  for (const f of fragments) assert.ok(lines[0].includes(f), `${start} line says ${JSON.stringify(f)}`);
+};
+
+test('t3-code Worktree gate row sends a refused handoff to the absent-tool fallback without a retry', () => {
+  t3LineHas('| The Worktree gate', '`Unable to re-point the thread at the worktree`', 'Do not retry it', '`t3_worktree_handoff` line of **When a tool is absent** with the same slug', 'the Open a PR row\'s `head` applies');
+});
+
+test('t3-code Worktree gate row keeps later turns in the fallback worktree', () => {
+  t3LineHas('| The Worktree gate', 'Later turns of the task reuse the fallback worktree by absolute path and never hand off again');
+});
+
+test('t3-code handoff fallback fetches and puts the worktree under ~/.t3/worktrees', () => {
+  t3LineHas('- `t3_worktree_handoff`:', '`git fetch origin`', '`git worktree add ~/.t3/worktrees/<repo>/<type>-<slug> -b <type>/<slug> origin/<trunk>`', 'Never put it beside the project\'s checkout');
+});
+
+test('#161 shipping step 7 removes each sequential or fallback worktree', () => {
+  has('shipping', 'each sequential or fallback worktree the thread made with `git worktree add`');
 });
