@@ -23,4 +23,5 @@
 | Rule | Enforced by |
 | --- | --- |
 | A `feat` or `fix` to `plugin/` or `cli/src` adds a changeset on its branch | `tests/changesets.sh` in CI |
+| Each kind of task `/start` can be given has its own row in `tests/routing/flows.json`, and a PR review ends in the verifier's verdict, not the lead's own checks | The `review` route in `tests/routing/flows.mjs`, run before each release |
 | Provider-specific lead rules (a row or clause that names one provider) stay out of plugin/; every rule keys on the lead's tool list | `tests/provider-names.mjs` in CI |

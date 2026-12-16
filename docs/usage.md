@@ -9,13 +9,14 @@ This reference lists Orbit's commands, background roles, principles, and project
 | Situation | Run |
 | --- | --- |
 | Any new task (bug, feature, refactor, slow path) or read-only question | `/start <goal>` |
-| A named flow or its step list | `/playbook <investigate\|bug\|feature\|refactor\|prototype\|perf\|hillclimb\|autopilot-full\|autopilot-stack\|multi-phase-plan\|babysit>` |
+| A named flow or its step list | `/playbook <investigate\|bug\|feature\|refactor\|prototype\|perf\|hillclimb\|autopilot-full\|autopilot-stack\|multi-phase-plan\|babysit\|review>` |
 | Improve one metric over repeated rounds toward a target | `/playbook hillclimb`, or `/start` with a metric goal |
 | Run a queue of independent changes to merged, one owner each | `/start autopilot this queue: <items>` |
 | Build and verify a queue of PRs that you land yourself | `/start build the stack, I'll land it: <items>` |
 | Plan work across phases or several PRs before execution | `/start multi-PR plan: <goal>` |
 | Large or cross-cutting work, or work you review later | `/figure-it-out <goal>` (`/start` routes here too) |
 | Drive an open PR to green, wait on CI, answer reviews, or check status | `/playbook babysit` (`/start` routes "babysit this" here) |
+| Find out whether an existing PR, such as a teammate's, is safe to merge | `/start review PR <number>`. Add "and merge" to land it on a pass. |
 | Build a change and land it yourself | `/start <goal>, don't ship` (or "I'll land it") |
 | Verify and land a ready change | `/ship`. A fresh verifier runs the change first. |
 | Stop mid-task, switch model, or step away | `/pause-safely`, then `/session-pickup` in a new thread. See [Stop cleanly, pick up later](guide/06-hands-off.md#stop-cleanly-pick-up-later). |
