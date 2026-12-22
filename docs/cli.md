@@ -80,7 +80,7 @@ orbit models sync
 orbit models
 orbit models list
 orbit models explain code
-orbit models set code claudeAgent/claude-opus-5-5 --effort medium
+orbit models set code claudeAgent/claude-opus-5-6 --effort medium
 orbit models set judgment codex/gpt-6.2-sol --effort high
 orbit models set verifier other-family
 orbit models set interrogate "judgment, codex/gpt-6.2-sol@high"
