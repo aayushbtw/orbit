@@ -56,14 +56,14 @@ The provider and checkout requirement decide where a child runs, not the model. 
 Any Models row's Model cell can hold one target, `<providerInstanceId>/<model>`, split at the first `/`. A `, <value> after <n> failed tries` fallback value can be a target too. The `other-family` row keeps its ordered list. Here are the rows for an Antigravity lead on `gemini-pro-orchestrator-neon` that writes code on Opus, asks Fable for advice, and writes docs on its own model.
 
 ```md
-| `code` | | claudeAgent/claude-opus-5-5 | medium |
+| `code` | | claudeAgent/claude-opus-5-6 | medium |
 | `advisor` | | claudeAgent/claude-fable-5-2 | high |
 | `docs` | Docs and prose | antigravity/gemini-4-neon | |
 ```
 
 The adapter's [A cell that names a provider](../plugin/docs/harness/t3-code.md#a-cell-that-names-a-provider) section resolves each spawn.
 
-- **Target on the lead's provider.** The spawn runs on the lead's subagent tool with the target's model part. A subagent tool that accepts only short aliases gets the matching alias token from the model id, so `claude-opus-5-5` runs as `opus`. If the subagent tool cannot take the model, the lead sends the spawn to a same-provider `delegate_task` with that model.
+- **Target on the lead's provider.** The spawn runs on the lead's subagent tool with the target's model part. A subagent tool that accepts only short aliases gets the matching alias token from the model id, so `claude-opus-5-6` runs as `opus`. If the subagent tool cannot take the model, the lead sends the spawn to a same-provider `delegate_task` with that model.
 - **Target on another provider.** The spawn runs as a `delegate_task` child when the lead has `delegate_task` and the provider passes the seat provider checks. A child that shares the checkout, such as the advisor or gitops, gets `isolation: "shared"`. A child that needs its own checkout follows [Give a child its own checkout](#give-a-child-its-own-checkout) on the target provider. Fix rounds for that row run on the same provider.
 - **Unavailable target.** From a child, without `delegate_task`, or when the provider fails a check, the spawn runs as if the cell were empty. The reply prints `<cell> unavailable: <reason>`.
 - **Verifier target.** A `verifier` row targeting another provider fills the verifier seat with that single entry and skips the family check. When it is unavailable, the lead asks before running a native verifier, or holds the PR when no one can answer.

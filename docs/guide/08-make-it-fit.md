@@ -32,9 +32,9 @@ List only what differs from the defaults:
 
 | Task | Use for | Model | Effort |
 | --- | --- | --- | --- |
-| `migrations` | Schema changes and data migrations under `src/db/` | claudeAgent/claude-opus-5-5 | high |
-| `ui-copy` | Text and style edits inside one component | claudeAgent/claude-sonnet-5-5 | low |
-| `code` | | claudeAgent/claude-sonnet-5-5 | |
+| `migrations` | Schema changes and data migrations under `src/db/` | claudeAgent/claude-opus-5-6 | high |
+| `ui-copy` | Text and style edits inside one component | claudeAgent/claude-sonnet-5-6 | low |
+| `code` | | claudeAgent/claude-sonnet-5-6 | |
 ```
 
 `Before code` entries are copied verbatim into every matching code delegate's brief and passed to `/interrogate`. `Review also checks` is read during planning and diff reviews.
@@ -52,8 +52,8 @@ A `### Models` table defines custom work types alongside orbit's built-in roles 
 
 | Task | Use for | Model | Effort |
 | --- | --- | --- | --- |
-| `shader-math` | Shader and camera math, render bugs | claudeAgent/claude-opus-5-5 | high, xhigh after 2 failed tries |
-| `data-tuning` | Item and enemy data, input maps | claudeAgent/claude-sonnet-5-5 | low |
+| `shader-math` | Shader and camera math, render bugs | claudeAgent/claude-opus-5-6 | high, xhigh after 2 failed tries |
+| `data-tuning` | Item and enemy data, input maps | claudeAgent/claude-sonnet-5-6 | low |
 | `interrogate` | | judgment, codex/gpt-6.2-sol@high | |
 | `arena` | | judgment, code, judge = other-family | |
 ```

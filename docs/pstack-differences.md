@@ -282,8 +282,20 @@ T3's orchestrator MCP doc (c2eb8f3, read 2026-11-16, re-checked 2026-11-17) sets
 ### Code Quality
 
 - **pstack.** No such section.
-- **orbit.** rules-shared.md Code Quality items 1 to 6, kept from orbit's team config (6af3e88). Item 5 keeps only its first sentence, "Fix the cause, not the symptom."
+- **orbit.** rules-shared.md Code Quality items 1 to 6, kept from orbit's team config (6af3e88). Item 5 keeps only its first sentence, "Fix the cause, not the symptom." Item 6 was extended on 2026-12-22 ([How often checks run](#how-often-checks-run)), and item 7 was added the same day ([Reports from other agents](#reports-from-other-agents)).
 - **Why.** User-authored config that predates the port, kept as written. Item 5's second sentence, "No workarounds without asking", conflicted with never-block-on-the-human, so review cut it (49e6804).
+
+### How often checks run
+
+- **pstack.** No limit on repeat runs. `worker.md` says "The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it." and "With no bar stated, the change must be no worse than its base and pass its own tests." (`skills/poteto-mode/worker.md`). Neither line says how many times a check runs.
+- **orbit.** `skills/playbook/worker.md` keeps both lines. Since 2026-12-22, rules-shared.md Code Quality item 6 has the lead and its delegates run the tests for what they changed once, and the project check once at the end. A passing check reruns only after the code it covers changed. A bug that is hard to reproduce or a risky change such as a migration gets as much checking as it needs. A check that the user, the brief, or a playbook, skill or agent file requires still runs.
+- **Why.** [Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) (2026-12-21) says the model "runs more checks by default, and those can take time". It suggests "Run the tests for what you changed, once. Run the full suite once at the end.", with deeper checks for the same two exceptions. Orbit leaves out the post's "Don't benchmark, compare old and new", because the verifier runs the parent and the head, and the perf flows repeat benchmarks.
+
+### Reports from other agents
+
+- **pstack.** No general rule. poteto-mode says "Bot review comments → judge each on its merits." and "You own every subagent's work." (`skills/poteto-mode/SKILL.md`). Interrogate reruns each finding's command and drops a finding that the run does not prove (`skills/interrogate/SKILL.md`).
+- **orbit.** Since 2026-12-22, rules-shared.md Code Quality item 7 covers every report, review or objection from another agent, for the lead and its delegates. They check it, act on what holds, and dismiss the rest with a reason. The user's instructions, the lead's brief and orbit's gates still bind, and a verifier's `FAIL` or `BLOCKED` still stops a landing.
+- **Why.** The same post says "Sometimes when running with other agents, Opus 5.6 will stop if an agent objects, even if the objection isn't valid." It suggests "Do independent thinking. Don't just blindly trust/obey other bots." Orbit names what still binds, because a delegate could read the post's line as permission to ignore its brief (inferred).
 
 ### Files
 

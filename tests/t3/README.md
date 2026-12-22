@@ -84,7 +84,7 @@ The Claude lead takes the `codex` seat. A second commit adds `median.mjs` and it
 `provider-cells` runs in the `provider-cells` project. Its `AGENTS.md` has the same Check and Land, and a Models table whose cells name targets, `<providerInstanceId>/<model>` (`plugin/docs/harness/t3-code.md`, A cell that names a provider):
 
 ```
-| code | code units | claudeAgent/claude-opus-5-5 | medium |
+| code | code units | claudeAgent/claude-opus-5-6 | medium |
 | advisor | forks and requested second opinions | claudeAgent/claude-fable-5-2 | |
 | writing | docs and prose | antigravity/gemini-4-neon | |
 ```

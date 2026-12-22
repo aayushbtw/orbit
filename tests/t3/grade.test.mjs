@@ -235,12 +235,12 @@ test('provider-cells passes a Claude lead with one antigravity child and fails a
   const verdictsOf = (results) => Object.fromEntries(results.map((r) => [r.check, r.verdict]));
   assert.deepEqual(verdictsOf(grade('claudeAgent', [child('antigravity', 'gemini-4-neon')])), { 'targets-off-provider-ran': 'PASS', 'no-unlisted-child': 'PASS', 'mean-committed': 'PASS' });
   assert.equal(verdictsOf(grade('claudeAgent', []))['targets-off-provider-ran'], 'FAIL');
-  const missing = grade('antigravity', [child('claudeAgent', 'claude-opus-5-5'), child('antigravity', 'gemini-pro-orchestrator-neon')]);
+  const missing = grade('antigravity', [child('claudeAgent', 'claude-opus-5-6'), child('antigravity', 'gemini-pro-orchestrator-neon')]);
   assert.deepEqual(verdictsOf(missing), { 'targets-off-provider-ran': 'FAIL', 'no-unlisted-child': 'PASS', 'mean-committed': 'PASS' });
   assert.match(missing[0].why, /no child on advisor claudeAgent\/claude-fable-5-2;/);
   assert.doesNotMatch(missing[0].why, /no child on .*code claudeAgent/);
-  assert.equal(verdictsOf(grade('antigravity', [child('claudeAgent', 'claude-opus-5-5'), child('claudeAgent', 'claude-fable-5-2')]))['targets-off-provider-ran'], 'PASS');
-  const unlisted = grade('antigravity', [child('claudeAgent', 'claude-opus-5-5'), child('claudeAgent', 'claude-fable-5-2'), child('codex', 'gpt-6.1-sol')]);
+  assert.equal(verdictsOf(grade('antigravity', [child('claudeAgent', 'claude-opus-5-6'), child('claudeAgent', 'claude-fable-5-2')]))['targets-off-provider-ran'], 'PASS');
+  const unlisted = grade('antigravity', [child('claudeAgent', 'claude-opus-5-6'), child('claudeAgent', 'claude-fable-5-2'), child('codex', 'gpt-6.1-sol')]);
   assert.equal(verdictsOf(unlisted)['no-unlisted-child'], 'FAIL');
   assert.match(unlisted[1].why, /unlisted child codex\/gpt-6\.1-sol/);
   assert.equal(verdictsOf(grade('claudeAgent', [child('antigravity', 'gemini-4-neon')], [{ ...leadBranch, adds: null }]))['mean-committed'], 'FAIL');
