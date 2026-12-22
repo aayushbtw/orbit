@@ -32,7 +32,9 @@ Shipping spawns one fresh `verifier` per PR in its own worktree. Its brief enfor
 
 When the `verifier` row is `other-family` or `other-family, inherit`, the verifier runs on a provider you listed in `/setup`. If every listed provider fails, the lead asks before running a native verifier, or holds the PR when no one can answer. Setting `other-family, inherit` allows the native fallback without asking.
 
-The verifier receives the head SHA, the parent SHA, the intent, the changed paths, and the verification skill. It runs the change at the head, then runs the same steps at the parent to compare the two outputs. It returns one of four verdicts:
+The verifier receives the head SHA, the parent SHA, the intent, the changed paths, the verification skill, and any part of your `Check` command that CI does not run on the PR. It runs the change at the head, then runs the same user steps at the parent to compare the two outputs. It runs the `Check` parts once, at the head. If one fails there, it runs that part at the parent too, and a failure that the parent shares is a note, not a `FAIL`. Under Land `main` the lead runs `Check` itself before the push, so the verifier gets no part of it.
+
+The verifier returns one of four verdicts:
 
 - `PASS`. The change matches its intent.
 - `PASS+NOTES`. It passes, and the reply lists parts that could not run.

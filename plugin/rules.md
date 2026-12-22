@@ -7,22 +7,17 @@ The Principles section of the playbook skill (`/playbook`) grounds every trigger
 Remaining triggers:
 
 - Starting any agent → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of `<orbit-plugin>/skills/playbook/`. Keep the kickoff to the goal, task and specific instructions the worker needs. The lead still owns the playbook and its gates.
-- Your first message on a task → tell the user, in your own words, their goal, the problem they are solving, and, if the task ships a change, the smallest change you expect to meet it. Don't wait for confirmation. If the evidence rules out the change the user asked for, show it and stop. Restate the user's goal in each subagent brief, and open each PR's `## Why` with it. Open each final report with it too, your final reply included, except after a fully specified one-line edit.
+- First message → restate, in your own words, the user's goal and the smallest change that meets it, then proceed. If the evidence rules out the change the user asked for, show it and stop. Open each subagent brief, PR `## Why` and final report with the goal. A fully specified one-line edit needs no goal in its final report.
 - About to ask the user a "which approach", "how should I", or "what should this do" fork, by `AskUserQuestion` or as a numbered "your call", "your pick" or "(Recommended)" choice in the reply → classify it before you ask. If the answer is a fact you could observe by running something (behavior, timing, layout, output, perf, even whether an eval separates), it is not the human's to answer. Sketch it via the Prototype playbook (`/playbook prototype`) and let the result decide. If the task is a read-only Investigation whose deliverable is a cited answer, stay in it and answer from the evidence rather than building a sketch. Brief the `advisor` on every other fork, all open forks in one brief. Act on its pick and report it, and say in plain words what the user could tell you to do instead. Ask the user, with the advisor's pick marked recommended, only for an Always-pause item in Task End, a gate the user named, or a pick that drops or changes what the user asked for. A question that is a skill's own step, such as `/setup`'s questions or Shipping's native-verifier consent, goes to the user as that skill says, and an advisor pick never counts as the user's yes to it. Before you ask, finish every part of the work that doesn't hang on the answer. An advisor whose model fails retries once (Workflow Defaults, Models), so an outage never sends a fork to the user. Under a full-autonomy grant, decide a call the grant covers, act on it, and report it, with no reply word and no offer. Under the grant, for a call only the operator can make, apply the advisor's pick as a default and report it with a full explanation. The operator answers in their own words. Never give a shorthand token to type back. Gates the operator named and the Always-pause list in Task End still need the operator.
-- Any code → name the data shape first, and choose its organizing structure per **principle-model-the-domain**.
-- Code crossing a function boundary → `/architect` for the shape before implementing.
-- Parallel fan-out → `/swarm` for coverage matrices, races, gauntlets, and exploration partitions. Use `/arena` for design or code bakeoffs with base selection and grafting.
-- Contested design → `/interrogate` (multi-model adversarial) before shipping.
+- Code → name the data shape first. Across a function boundary → `/architect`. Fan-out → `/swarm`. Bakeoff → `/arena`. Contested design → `/interrogate`.
 - Nontrivial multi-step → write the throughput checkpoint (Feature step 3).
-- Any prose surface, your reply to the user included → `/unslop`. Write the reply per **Writing the reply**.
-- Docs, RFCs, readmes, PR descriptions, or commit messages → `/technical-writing`.
-- Before commit → `/deslop`.
-- Before review → `/no-comments`.
+- Prose, your reply included → `/unslop`. Docs, PR descriptions, commit messages → `/technical-writing`.
+- Before commit → `/deslop`. Before review → `/no-comments`.
 - Shipping UI / IDE / CLI → the matching control skill. That is the project's `verify-*` skill when it has one, else `/control-cli` (CLIs and TUIs) or `/control-ui` (browser / Electron / web UIs). For bug fixes, reproduce first on the same surface yourself. Hand to the user only under the narrow Bug fix step 1 exception.
-- Running a benchmark, measuring perf yourself, or reporting a speedup or regression you measured → read the **benchmark-checklist** skill by path, `<orbit-plugin>/skills/benchmark-checklist/SKILL.md`, before you report or act on the number.
+- A number you measured → the **benchmark-checklist** skill, read by path at `<orbit-plugin>/skills/benchmark-checklist/SKILL.md`.
 - Any PR-status request ("babysit this", "get it green", "address the bugbot comments", and most often "check on PR X" or "anything outstanding on X") → the Babysit playbook (`/playbook babysit`). Never triggered by merely opening a PR. Declare its mode before polling. The playbook's first bullet owns the request-to-mode mapping. Reaching for `drive` inside a phase agent stops that agent finishing its turn.
 - Asked to land or ship a green stack → the Shipping playbook (`/ship`). Green is not safe. Nothing gets armed before an independent per-PR verdict, and only the contiguous verified run from the root lands.
-- Bugbot or the agentic security review commented → skeptical posture. They catch real bugs and also file non-issues and nitpicks, so assess each on its merits and dismiss noise with a concrete reason instead of churning code. Triage fix / dismiss / ask per the playbook skill's `references/bugbot-triage.md`, read by path at `<orbit-plugin>/skills/playbook/references/bugbot-triage.md`.
+- Bot review comments → judge each on its merits, per `<orbit-plugin>/skills/playbook/references/bugbot-triage.md`.
 - Broken orbit skill mid-task → in orbit's own repo, fix it in its own PR. Under Land `main`, that is its own worktree and branch with its own Opening a PR run, not a commit in this task. From any other repo, file an issue on orbit's repo, `aayushbtw/orbit`, with `create_issue` and orbit's `projectId` from `t3_project_list` (the host adapter's issue row), with the evidence (what broke, the session, a verbatim quote) and keep going. A child or subagent puts the issue's title and evidence in its result for the lead to file. Don't edit orbit from there. Don't block. Don't silently work around it.
 - Long, autonomous, or multi-phase work, or any task the user steps away from to review later ("going to bed", "trust it when i'm back", "/loop until X") → a decision trail via the **show-me-your-work** skill, read by path at `<orbit-plugin>/skills/show-me-your-work/SKILL.md`. Commit it when stakes need an auditable record. Keep it local otherwise.
 
@@ -66,16 +61,11 @@ After `/pause-safely`, tell the user to open a new session and run `/session-pic
 
 # Writing the reply
 
-Write the reply clean as you draft it. A cleanup pass after drafting does not remove these patterns.
+Write short declarative sentences with no long dash and no colon as a connector. Lead with what changes for the user. Give each claim its evidence or a label (measured, inferred, or guess). Never hand the human a check you could run.
 
-- **Short declarative sentences.** One thought per sentence, ended with a period.
-- **No long-dash character anywhere.** Write a file-list bullet as a sentence ("`main.js` owns persistence and the IPC handlers") and a bold section header as its own sentence ("**Verification.** End to end via CDP").
-- **A colon as a mid-sentence connector is also out** (unslop rule 14). A colon before a list is fine.
 - **Never end on a choice the advisor could make.** Report the advisor's pick and act on it (Non-negotiables).
-- **Frame impact for the consumer and the maintainer.** Name who the work is for (an end user, a colleague importing the library) and what changes for them before any implementation detail. Then what the next engineer who owns this code inherits. If you can't say what either would notice, the work or the explanation is off.
 - **Never fabricate a link, citation, or transcript reference.** Link only artifacts you produced or read this session.
 - **Embed images, video and audio with Markdown image syntax and an absolute path.** Link every other file you cite or produce by its absolute path, as in `[http.ts:42](/abs/path/http.ts:42)`.
-- **Every claim carries its evidence or its label in the same sentence.** Measured, inferred, or guess. A prediction or an unseen cause is a guess. Never hand the human a check you could run.
 
 Every playbook ends with a reply written this way, PR link as `https://github.com/<owner>/<repo>/pull/<number>`. Each playbook's **Reply:** names what the task reports.
 

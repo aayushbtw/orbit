@@ -3,11 +3,12 @@
 - Check: `(cd cli && npm ci && npm run check && npm run build && npm test)`. The subshell runs the Orbit CLI's typecheck, build (which stages `plugin/` into `cli/dist/plugin/`), and tests.
 - Land: pr, squash
 - Release: Changesets, per `docs/releases.md`. Read it before committing a `feat` or `fix`, or releasing.
-- CI: `.github/workflows/check.yml` runs the Check plus the worktree-audit, diagram drift, link, reference (`tests/refs.mjs`: orbit skill, agent and path references inside `plugin/` resolve), provider-names (`tests/provider-names.mjs`: no provider name in `plugin/` outside its allowlist), T3 lane grader, ship cleanup grader, transcript audit and changesets scripts in `tests/` on every push.
-- Ship cleanup eval: `node tests/ship/cleanup.mjs`, or `--ref <ref>` to run orbit's plugin at a git ref, grades whether Shipping lands and cleans up without worktree-guard refusals (see `tests/ship/README.md`; costs a real session; not part of Check).
-- Routing eval: `node tests/routing/run.mjs`, or `--host t3` to run the lead in T3 Code (costs a real session; not part of Check). `node tests/routing/flows.mjs` runs one prompt per route and grades the flow `/start` picks (costs a real session per route; not part of Check).
-- Transcript audit: `node tests/audit/audit.mjs --projects <dirs> --since <date>` reads local Claude Code transcripts and prints orbit's metrics (guard refusals, worktree exits, rules reads, verifier verdicts, foreground waits, user corrections), with baselines to compare against (see `tests/audit/README.md`; reads local files only; not part of Check).
-- T3 lane: `node tests/t3/lane.mjs --head <ref> --scenario <slug>` runs one T3 thread with orbit loaded from `<ref>` (see `tests/t3/README.md`; costs a real session; not part of Check).
+- CI: `.github/workflows/check.yml` runs the Check plus the check scripts in `tests/` on every push. `tests/refs.mjs` fails on an orbit skill, agent or path reference in `plugin/` that does not resolve.
+- Evals: each costs a real session and is not part of Check. Run one when the change touches what it grades, a brief names it, or the user asks, never as a routine check. Before a release, run both routing evals, as `tests/routing/README.md` says.
+  - Ship cleanup: `node tests/ship/cleanup.mjs` (`tests/ship/README.md`).
+  - Routing: `node tests/routing/run.mjs`, and `node tests/routing/flows.mjs` for the flow `/start` picks (`tests/routing/README.md`).
+  - T3 lane: `node tests/t3/lane.mjs --head <ref> --scenario <slug>` (`tests/t3/README.md`).
+- Transcript audit: `node tests/audit/audit.mjs --projects <dirs> --since <date>` reads local files only (`tests/audit/README.md`).
 
 ## Maintaining orbit
 
