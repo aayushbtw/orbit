@@ -294,7 +294,7 @@ T3's orchestrator MCP doc (c2eb8f3, read 2026-11-16, re-checked 2026-11-17) sets
 ### Reports from other agents
 
 - **pstack.** No general rule. poteto-mode says "Bot review comments → judge each on its merits." and "You own every subagent's work." (`skills/poteto-mode/SKILL.md`). Interrogate reruns each finding's command and drops a finding that the run does not prove (`skills/interrogate/SKILL.md`).
-- **orbit.** Since 2026-12-22, rules-shared.md Code Quality item 7 covers every report, review or objection from another agent, for the lead and its delegates. They check it, act on what holds, and dismiss the rest with a reason. The user's instructions, the lead's brief and orbit's gates still bind, and a verifier's `FAIL` or `BLOCKED` still stops a landing.
+- **orbit.** Since 2026-12-22, rules-shared.md Code Quality item 7 covers every report, review or objection from another agent, for the lead and its delegates. They check it, act on what holds, and dismiss the rest with a reason. The user's instructions, the lead's brief and later orders, and orbit's gates and steps, such as acting on the advisor's pick, still bind, and a verifier's `FAIL` or `BLOCKED` still stops a landing.
 - **Why.** The same post says "Sometimes when running with other agents, Opus 5.6 will stop if an agent objects, even if the objection isn't valid." It suggests "Do independent thinking. Don't just blindly trust/obey other bots." Orbit names what still binds, because a delegate could read the post's line as permission to ignore its brief (inferred).
 
 ### Files
