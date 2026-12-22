@@ -10,6 +10,7 @@ The target is an existing PR or branch, usually someone else's. Post, submit a r
 4. **Fixes**, only when the user asked for them. Make them in a worktree on the PR's branch, through the Delegate gate and Opening a PR's **Cleanup gates** (`playbooks/opening-a-pr.md`). gitops pushes to that branch without force. Then repeat step 3 at the new head. A blocking finding that a push to this branch can't clear, such as requested changes from another reviewer, a conflict, or any finding on a fork gitops can't push to, stays open. Report it, don't loop on it, and open no other branch.
 5. **Diff review, then verifier.** Run step 1 of `playbooks/shipping.md` at the current head SHA, with the advisor on the `judgment` model first and a fresh `verifier` second, and these differences:
    - gitops posts the verdict on the PR only when the user asked to post or land. Otherwise it goes in the reply.
+   - Whatever the Land line says, give the verifier each part of the Check line that CI did not run at this head, which is all of it for a branch with no CI run.
    - Brief the advisor to read files at the head SHA, as in step 2.
    - With an ask for fixes, a blocking finding that holds, or a `FAIL`, goes back to step 4, then step 3, then this step, with the advisor on the new commits and a fresh verifier. This takes the place of Shipping's Babysit pass.
    - Without that ask, a blocking finding stays open, and the verifier still runs.
