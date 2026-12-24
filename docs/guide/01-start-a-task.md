@@ -44,7 +44,7 @@ Skipped steps stay in the list as `skip: <reason>`. Steps you waive (`no subagen
 ```text
 [x] Worktree gate
 [ ] Delegate gate
-[ ] 1. Reproduce it on the matching surface
+[ ] 1. Spawn the trace, then reproduce it on the matching surface
 [ ] 2. Binary-search the cause
 [ ] 3. Plan the fix
 [ ] 4. Verify on the same surface

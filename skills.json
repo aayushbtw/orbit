@@ -74,9 +74,9 @@
       "Set the frontmatter description to: Sketch two shapes for a change's types, signatures and module structure before code and pick one, or run /arena for a large or contested design. Use for /architect, or the architect step of a /playbook flow.",
       "Remove the `disable-model-invocation` frontmatter key so /playbook can invoke it.",
       "Add the line `Source: cursor/plugins, pstack (MIT).` under the H1.",
-      "Append to the first paragraph: In a /playbook flow, reuse the flow's earlier `/how` output for the trace when it covers those systems.",
+      "In the first paragraph, `Before writing code, trace every system the change touches, then sketch two different shapes for it` becomes `Before writing code, reuse the flow's earlier trace or `/how` output, and spawn a trace for any system the change touches that those miss, briefed as **Trace briefs** in `../playbook/SKILL.md` says. Then sketch two different shapes for the change`.",
       "`run the **arena** skill` becomes `run `/arena``.",
-      "Append to the first paragraph, after the `/how` sentence: Keep the sketches in your reply, and send any stub code through the playbook's Delegate gate."
+      "Append to the first paragraph: Keep the sketches in your reply, and send any stub code through the playbook's Delegate gate."
     ]
   },
   "arena": {

@@ -13,7 +13,7 @@ Remaining triggers:
 - Nontrivial multi-step → write the throughput checkpoint (Feature step 3).
 - Prose, your reply included → `/unslop`. Docs, PR descriptions, commit messages → `/technical-writing`.
 - Before commit → `/deslop`. Before review → `/no-comments`.
-- Shipping UI / IDE / CLI → the matching control skill. That is the project's `verify-*` skill when it has one, else `/control-cli` (CLIs and TUIs) or `/control-ui` (browser / Electron / web UIs). For bug fixes, reproduce first on the same surface yourself. Hand to the user only under the narrow Bug fix step 1 exception.
+- Shipping UI / IDE / CLI → the matching control skill. That is the project's `verify-*` skill when it has one, else `/control-cli` (CLIs and TUIs) or `/control-ui` (browser / Electron / web UIs). For bug fixes, reproduce on the same surface yourself before any fix. Hand to the user only under the narrow Bug fix step 1 exception.
 - A number you measured → the **benchmark-checklist** skill, read by path at `<orbit-plugin>/skills/benchmark-checklist/SKILL.md`.
 - Any PR-status request ("babysit this", "get it green", "address the bugbot comments", and most often "check on PR X" or "anything outstanding on X") → the Babysit playbook (`/playbook babysit`). Never triggered by merely opening a PR. Declare its mode before polling. The playbook's first bullet owns the request-to-mode mapping. Reaching for `drive` inside a phase agent stops that agent finishing its turn.
 - Asked to land or ship a green stack → the Shipping playbook (`/ship`). Green is not safe. Nothing gets armed before an independent per-PR verdict, and only the contiguous verified run from the root lands.
