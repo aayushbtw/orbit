@@ -1,0 +1,2 @@
+{"type":"user","isSidechain":true,"timestamp":"2026-11-12T09:41:01Z","cwd":"/work/acme","message":{"role":"user","content":"Read /home/dev/Projects/orbit/plugin/skills/playbook/worker.md before anything else. Then read /home/dev/Projects/orbit/plugin/agents/verifier.md and act as it. The author followed /home/dev/Projects/orbit/plugin/agents/poteto-agent.md."}}
+{"type":"assistant","isSidechain":true,"timestamp":"2026-11-12T09:52:59Z","message":{"id":"j1","content":[{"type":"text","text":"FAIL: the resume drops a step."}]}}
