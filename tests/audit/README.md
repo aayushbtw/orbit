@@ -24,7 +24,7 @@ Each row gives a count, a rate against the population named in the `rate` column
 | Metric | Counts |
 | --- | --- |
 | `main-sessions` | Top-level transcripts in the window that are not T3 child threads |
-| `t3-children` | Top-level transcripts that T3's `delegate_task` started. Their first prompt starts "Act as the `<role>` sub-agent for this task.", in newer transcripts after a `[T3 Code: the agent in T3 thread "<id>" sent this message, not the user.]` line. Each is typed by the first orbit agent file its brief names (`agents/verifier.md` is `verifier`), else as `t3:<role>` |
+| `t3-children` | Top-level transcripts that T3's `delegate_task` started. Their first prompt starts "Act as the `<role>` sub-agent for this task.", in newer transcripts after a `[T3 Code: the agent in T3 thread "<id>" sent this message, not the user.]` line. A prompt with that sender line and no "Act as" line counts when it names an orbit agent file. Each is typed by the first orbit agent file its brief names (`agents/verifier.md` is `verifier`), else as `t3:<role>` |
 | `subagents` | Subagent transcripts, by the `subagent_type` of the `Agent` call that spawned each one (a missing type is `general-purpose`). A `general-purpose` call is typed by the first orbit agent file its brief names, when it names one, and any other type stays as given. The count adds T3 child threads by their type. The `.meta.json` `agentType` is used only when the spawning call is missing |
 | `guard-refusals` | Tool results that start with "This agent (or session) is isolated in the worktree", by the clause after "but": `too complex`, `git in complex form`, `value computed at runtime`, `git aimed elsewhere` (`-C` or a computed path), `cd before git`, `working dir in shared checkout`, `opaque program` (eval, `sh -c` text, `xargs`), `not provably git-free` |
 | `guard-refusals-by-type` | The same refusals by agent type, plus how many agents of each type hit at least one |
@@ -57,7 +57,8 @@ Project-specific checks, such as format failures of a project's own check script
 - Subagent transcripts sit in `<session>/subagents/agent-<id>.jsonl`, and nested spawns sit there too. The spawning call is found by the meta file's `toolUseId`, else by the `agentId` in the call's result.
 - Claude Code backgrounds an `Agent` call that omits `run_in_background`. Treating every call without the flag as foreground counts about 280 extra foreground calls in 2026-11-09..19. Their wait is near zero, so the hours do not change.
 - A session is dropped when its folder or `cwd` contains `orbit-lane`, `orbit-ship` or `skyforge`, holds a `greet-` folder directly under a `T` or `tmp` folder, or sits under `$TMPDIR`. These are orbit's own lane and eval runs. A `feat-greet-x` worktree stays.
-- T3 marks a child thread only for a `role` other than `general`. A `general` child gets no "Act as" line, so it counts as a main session, even when its prompt has the `[T3 Code: ...]` sender line.
+- T3 marks a child thread only for a `role` other than `general`. A `general` child gets no "Act as" line, so it counts as a child only when its prompt has the `[T3 Code: ...]` sender line and names an orbit agent file. The sender line alone stays a main session, because threads started with `t3_thread_launch` have it too.
+- The first orbit agent file a brief names sets the type, so a brief that first names an agent it should spawn is typed as that agent.
 - Files last written before `--since` are not read.
 
 ## Baseline

@@ -8,8 +8,9 @@ import { parseArgs } from 'node:util';
 export const ORBIT_REPO = 'aayushbtw/orbit';
 const GUARD = /^This (?:agent|session) is isolated in the worktree /;
 const EXCLUDE = [['orbit-lane', /orbit-lane/], ['orbit-ship', /orbit-ship/], ['skyforge', /skyforge/], ['greet-', /[/-](?:T|tmp)[/-]greet-/]];
+const T3_SENDER = /^\[T3 Code: the agent in T3 thread "[^"]*" sent this message, not the user\.\]\s*/;
 // T3's delegate_task prepends this to a child thread's first prompt, for every role but `general`.
-const T3_CHILD = /^(?:\[T3 Code: the agent in T3 thread "[^"]*" sent this message, not the user\.\]\s*)?Act as the ([\w-]+) sub-agent for this task\./;
+const T3_ROLE = /^Act as the ([\w-]+) sub-agent for this task\./;
 const ORBIT_AGENT_FILE = /\/orbit\/(?:\S*\/)?agents\/([\w-]+)\.md\b/;
 const HOUR = 3600e3;
 
@@ -112,9 +113,12 @@ function sessionsIn(project, sinceMs) {
   return [...sessions.values()];
 }
 
-const t3ChildOf = (prompt) => {
-  const role = prompt?.match(T3_CHILD)?.[1];
-  return role && { kind: 'child', type: firstAgentFileIn(prompt, `t3:${role}`) };
+const t3ChildOf = (prompt = '') => {
+  const brief = prompt.replace(T3_SENDER, '');
+  const role = brief.match(T3_ROLE)?.[1];
+  if (!role && brief === prompt) return null;
+  const type = firstAgentFileIn(brief, role && `t3:${role}`);
+  return type && { kind: 'child', type };
 };
 
 function loadSession({ id, main, subs }) {
