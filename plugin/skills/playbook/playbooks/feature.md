@@ -2,7 +2,7 @@
 
 **You own the design. Plan, review, verify.** Delegate implementation. Stay in the lead.
 
-1. Trace the affected subsystem.
+1. Spawn the trace of the affected subsystem, don't run it yourself. Send one read-only `general-purpose` `Agent` call per independent question, as **Trace briefs** in `SKILL.md` says.
 2. `/architect` for the shape.
 3. Write the throughput checkpoint as four todo items. A dimension that genuinely does not apply (single file, no fan-out) keeps its item with `n/a: <reason>` rather than being dropped:
    - **Blocking first steps.** Gates run before fan-out.

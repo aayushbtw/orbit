@@ -7,6 +7,6 @@ description: "Sketch two shapes for a change's types, signatures and module stru
 
 Source: cursor/plugins, pstack (MIT).
 
-Before writing code, trace every system the change touches, then sketch two different shapes for it (types, signatures, module boundaries) and pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know least. Redesign instead of patching if workarounds repeat. In a /playbook flow, reuse the flow's earlier `/how` output for the trace when it covers those systems. Keep the sketches in your reply, and send any stub code through the playbook's Delegate gate.
+Before writing code, reuse the flow's earlier trace or `/how` output, and spawn a trace for any system the change touches that those miss, briefed as **Trace briefs** in `../playbook/SKILL.md` says. Then sketch two different shapes for the change (types, signatures, module boundaries) and pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know least. Redesign instead of patching if workarounds repeat. Keep the sketches in your reply, and send any stub code through the playbook's Delegate gate.
 
 For a large or contested design, run `/arena` instead of sketching alone.
