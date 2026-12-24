@@ -23,8 +23,8 @@ describe('population', () => {
     assert.deepEqual(metric('main-sessions'), { value: 2 });
   });
 
-  test('a T3 child thread counts by its agent file, else its role, and never as a main session', () => {
-    assert.deepEqual(metric('t3-children'), { value: 2, per: [2, 'main session'], breakdown: { verifier: 1, 't3:implementation': 1 } });
+  test('a T3 child thread counts by its agent file, else its role, with or without the T3 sender line, and never as a main session', () => {
+    assert.deepEqual(metric('t3-children'), { value: 3, per: [2, 'main session'], breakdown: { verifier: 2, 't3:implementation': 1 } });
   });
 
   test('--until keeps sessions that start on or before it, --skip drops a session id', () => {
@@ -34,15 +34,15 @@ describe('population', () => {
     assert.equal(mains({ skip: ['s1'] }), 1);
   });
 
-  test('types each subagent by its spawning call, over a wrong meta agentType, defaulting to general-purpose, and counts T3 children with them', () => {
-    assert.deepEqual(metric('subagents'), { value: 9, per: [2, 'main session'], breakdown: { 'poteto-agent': 1, verifier: 3, gitops: 1, 'general-purpose': 1, Explore: 1, Plan: 1, 't3:implementation': 1 } });
+  test('types each subagent by its spawning call, over a wrong meta agentType, a general-purpose one by the first agent file its brief names, and counts T3 children with them', () => {
+    assert.deepEqual(metric('subagents'), { value: 11, per: [2, 'main session'], breakdown: { 'poteto-agent': 1, verifier: 5, gitops: 1, 'general-purpose': 1, Explore: 1, Plan: 1, 't3:implementation': 1 } });
   });
 });
 
 describe('metrics', () => {
   test('guard refusals come from the result text, so one behind `| tail` with no is_error counts and a Read of the phrase does not', () => {
-    assert.deepEqual(metric('guard-refusals'), { value: 4, per: [11, 'agent'], breakdown: { 'cd before git': 1, 'git aimed elsewhere': 2, 'git in complex form': 1 } });
-    assert.deepEqual(metric('guard-refusals-by-type'), { value: 4, per: [11, 'agent'], breakdown: { main: 2, 'poteto-agent': 1, verifier: 1, 'agents refused': { main: '1/2', 'poteto-agent': '1/1', verifier: '1/3' } } });
+    assert.deepEqual(metric('guard-refusals'), { value: 4, per: [13, 'agent'], breakdown: { 'cd before git': 1, 'git aimed elsewhere': 2, 'git in complex form': 1 } });
+    assert.deepEqual(metric('guard-refusals-by-type'), { value: 4, per: [13, 'agent'], breakdown: { main: 2, 'poteto-agent': 1, verifier: 1, 'agents refused': { main: '1/2', 'poteto-agent': '1/1', verifier: '1/5' } } });
   });
 
   test('ExitWorktree splits by action, discard_changes and refusal', () => {
@@ -54,31 +54,31 @@ describe('metrics', () => {
   });
 
   test('rules.md and rules-shared.md reads count per subagent or T3 child, only under an orbit folder', () => {
-    assert.deepEqual(metric('read-rules'), { value: 2, per: [9, 'subagent'], breakdown: { verifier: '2/3' } });
-    assert.deepEqual(metric('read-rules-shared'), { value: 1, per: [9, 'subagent'], breakdown: { 'poteto-agent': '1/1' } });
+    assert.deepEqual(metric('read-rules'), { value: 2, per: [11, 'subagent'], breakdown: { verifier: '2/5' } });
+    assert.deepEqual(metric('read-rules-shared'), { value: 1, per: [11, 'subagent'], breakdown: { 'poteto-agent': '1/1' } });
   });
 
   test('playbook loads count per orbit-run session, by flow argument', () => {
     assert.deepEqual(metric('playbook-loads'), { value: 2, per: [1, 'orbit session'], breakdown: { feature: 1, 'opening-a-pr': 1, 'max/session': 2 } });
   });
 
-  test('verifier verdict is the first verdict word of its report, for background and foreground spawns and T3 children', () => {
-    assert.deepEqual(metric('verifier-verdicts'), { value: 3, breakdown: { 'PASS+NOTES': 1, FAIL: 1, PASS: 1 } });
+  test('verifier verdict is the first verdict word of its report, for background, foreground and general-purpose spawns and T3 children', () => {
+    assert.deepEqual(metric('verifier-verdicts'), { value: 5, breakdown: { 'PASS+NOTES': 1, FAIL: 2, PASS: 2 } });
   });
 
   test('a subagent that hit an API error or ended without a report counts as failed, not one whose report starts "Overloaded" or "Interrupted"', () => {
-    assert.deepEqual(metric('subagent-failures'), { value: 2, per: [9, 'subagent'], breakdown: { 'gitops: api error': 1, 'general-purpose: empty': 1 } });
+    assert.deepEqual(metric('subagent-failures'), { value: 2, per: [11, 'subagent'], breakdown: { 'gitops: api error': 1, 'general-purpose: empty': 1 } });
   });
 
   test('an Agent call answered with a launch notice is background, flag or not, and adds no wait', () => {
-    assert.deepEqual(metric('foreground-agent-calls'), { value: 5, per: [2, 'main session'], breakdown: { foreground: 5, background: 2 } });
+    assert.deepEqual(metric('foreground-agent-calls'), { value: 6, per: [2, 'main session'], breakdown: { foreground: 6, background: 2 } });
   });
 
   test('wait counts overlapping foreground calls once, and keeps their sum apart', () => {
     assert.deepEqual(metric('foreground-agent-wait-h'), {
-      value: 1.1,
+      value: 1.3,
       per: [2, 'main session'],
-      breakdown: { 'poteto-agent': 0.2, gitops: 0, verifier: 0.3, Explore: 0.5, Plan: 0.6, 'summed over calls': 1.6 },
+      breakdown: { 'poteto-agent': 0.2, gitops: 0, verifier: 0.5, Explore: 0.5, Plan: 0.6, 'summed over calls': 1.8 },
     });
   });
 
@@ -109,7 +109,7 @@ describe('cli', () => {
   test('prints the table and writes the same report as JSON', () => {
     const json = join(out, 'report.json');
     const stdout = execFileSync('node', [join(here, 'audit.mjs'), '--projects', ...projects, '--since', '2026-11-09', '--json', json], { encoding: 'utf8', env: { ...process.env, TMPDIR: '/scratch/tmp' } });
-    assert.match(stdout, /^guard-refusals +\| 4 +\| 0\.36\/agent \(of 11\)/m);
+    assert.match(stdout, /^guard-refusals +\| 4 +\| 0\.31\/agent \(of 13\)/m);
     assert.deepEqual(JSON.parse(readFileSync(json, 'utf8')), JSON.parse(JSON.stringify(report)));
   });
 
