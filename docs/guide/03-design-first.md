@@ -10,7 +10,7 @@ The first design a model picks is expensive to undo once code grows around it. T
 /architect a retry policy for the upload client. callers should never see backoff or attempt counts.
 ```
 
-First it traces every system the change touches. Then it sketches two shapes, or runs `/arena` for a large or contested design. Last it picks the shape whose callers need to know least. Orbit runs `/architect` automatically for code that crosses a function boundary and in step 2 of the feature flow.
+First it sends subagents to trace the systems the change touches, and reuses any trace already in the thread. Then it sketches two shapes, or runs `/arena` for a large or contested design. Last it picks the shape whose callers need to know least. Orbit runs `/architect` automatically for code that crosses a function boundary and in step 2 of the feature flow.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/guide-architect-dark.svg">
