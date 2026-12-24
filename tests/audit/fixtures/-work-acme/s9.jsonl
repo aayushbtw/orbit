@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-11-13T10:00:00Z","cwd":"/work/acme","message":{"role":"user","content":"[T3 Code: the agent in T3 thread \"thread-1\" sent this message, not the user.]\n\nRead /home/dev/Projects/orbit/plugin/skills/playbook/SKILL.md. Plan the next greeting."}}
+{"type":"assistant","timestamp":"2026-11-13T10:05:00Z","message":{"id":"u1","content":[{"type":"text","text":"The plan has two steps."}]}}

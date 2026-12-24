@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-11-11T10:00:00Z","cwd":"/work/acme","message":{"role":"user","content":"[T3 Code: the agent in T3 thread \"thread-1\" sent this message, not the user.]\n\nWhy did you stop? Read /home/dev/Projects/orbit/plugin/agents/gitops.md and act as it. Commit the greeting."}}
+{"type":"assistant","timestamp":"2026-11-11T10:05:00Z","message":{"id":"r1","content":[{"type":"text","text":"Committed the greeting."}]}}
