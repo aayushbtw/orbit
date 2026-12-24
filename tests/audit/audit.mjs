@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 export const ORBIT_REPO = 'aayushbtw/orbit';
 const GUARD = /^This (?:agent|session) is isolated in the worktree /;
 const EXCLUDE = [['orbit-lane', /orbit-lane/], ['orbit-ship', /orbit-ship/], ['skyforge', /skyforge/], ['greet-', /[/-](?:T|tmp)[/-]greet-/]];
-// T3's delegate_task prepends this to a child thread's first prompt, for every role but `general`. The sender line before it is newer.
+// T3's delegate_task prepends this to a child thread's first prompt, for every role but `general`.
 const T3_CHILD = /^(?:\[T3 Code: the agent in T3 thread "[^"]*" sent this message, not the user\.\]\s*)?Act as the ([\w-]+) sub-agent for this task\./;
 const ORBIT_AGENT_FILE = /\/orbit\/(?:\S*\/)?agents\/([\w-]+)\.md\b/;
 const HOUR = 3600e3;
@@ -45,10 +45,9 @@ const refusalKind = (call) => {
 };
 const isSpawn = (call) => call.name === 'Agent' || call.name === 'Task';
 const isBackground = (call) => call.input.run_in_background === true || /^Async agent launched/.test(call.result?.text ?? '');
-// A brief can name more agent files after the one it acts as, so the first one is its type.
-const briefType = (brief, fallback) => brief?.match(ORBIT_AGENT_FILE)?.[1] ?? fallback;
+const firstAgentFileIn = (brief, fallback) => brief?.match(ORBIT_AGENT_FILE)?.[1] ?? fallback;
 const typeOf = ({ subagent_type: type = 'general-purpose', prompt }) =>
-  type === 'general-purpose' ? briefType(prompt, type) : type.replace(/^orbit:/, '');
+  type === 'general-purpose' ? firstAgentFileIn(prompt, type) : type.replace(/^orbit:/, '');
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 const tally = (keys) => keys.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {});
 const encode = (path) => path.replace(/[^a-zA-Z0-9]/g, '-');
@@ -115,7 +114,7 @@ function sessionsIn(project, sinceMs) {
 
 const t3ChildOf = (prompt) => {
   const role = prompt?.match(T3_CHILD)?.[1];
-  return role && { kind: 'child', type: briefType(prompt, `t3:${role}`) };
+  return role && { kind: 'child', type: firstAgentFileIn(prompt, `t3:${role}`) };
 };
 
 function loadSession({ id, main, subs }) {
