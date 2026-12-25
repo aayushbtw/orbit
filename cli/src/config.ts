@@ -750,10 +750,11 @@ export function setTaskAssignment(
       throw new Error(`Invalid arena judge "${update.judge}". Use a role name (${Object.keys(CANONICAL_TASKS).join(', ')}), other-family, or <provider>/<model>[@effort].`);
     }
   }
-  if (update.effort && (task === 'interrogate' || task === 'arena')) {
+  const isSeatPanel = task === 'interrogate' || task === 'arena';
+  if (update.effort && isSeatPanel) {
     throw new Error(`--effort does not apply to the ${task} panel. Put the effort on a seat instead, as <provider>/<model>@<effort>.`);
   }
-  for (const entry of modelEntries(task, update.target ?? '')) {
+  for (const entry of isSeatPanel ? [] : modelEntries(task, update.target ?? '')) {
     const { target, effort = update.effort } = parseModelEntry(task, entry);
     if (!effort) continue;
     const slash = target.indexOf('/');
