@@ -36,13 +36,16 @@ import {
   listProfiles,
   loadConfig,
   loadConfigForHostWrite,
+  modelEntries,
   normalizeTaskName,
+  parseModelEntry,
   projectShadows,
   resetAssignments,
   saveConfig,
   saveProfile,
   setConfigHosts,
   setTaskAssignment,
+  takesModelList,
   unsetTaskAssignment,
   useProfile,
   validateTarget,
@@ -67,7 +70,7 @@ import {
 } from './hosts.js';
 import { applyProjectInit, detectProjectSetup } from './init.js';
 import { projectRoot } from './paths.js';
-import { inspectTargetAvailability, resolveTask, rowProviderTargets } from './resolve.js';
+import { inspectTargetAvailability, resolveTask, rowProviderTargets, type ResolveTaskResult } from './resolve.js';
 
 function resolveBundleDir(): string {
   const packaged = fileURLToPath(new URL('./plugin/', import.meta.url));
@@ -159,6 +162,12 @@ function formatEffectiveRows(state: ReturnType<typeof getEffectiveAssignments>):
       `${task}: ${target}${effort ? ` / ${effort}` : ''} (${targetSource}${effort && effortSource !== targetSource ? `; effort: ${effortSource}` : ''})`,
     )
     .join('\n');
+}
+
+function formatResolved(name: string, { mode, target, alias }: ResolveTaskResult): string {
+  if (!target) return `${name} -> ${mode}${alias ? ` (${alias})` : ''}`;
+  const optsText = Object.entries(target.options).map(([id, value]) => `${id}=${String(value)}`).join(',');
+  return `${name} -> ${target.providerInstanceId}/${target.model}${optsText ? ` (${optsText})` : ''} [${mode}]`;
 }
 
 function rulesMissing(h: HostInspection): boolean {
@@ -353,8 +362,12 @@ async function editModels(options: { catalog?: string; project?: boolean }) {
 
   const catalogTargets = listCatalogTargets(catalog);
   const existingTargets = state.rows
-    .map((entry) => entry.userTarget)
+    .flatMap((entry) => (entry.task === name
+      ? [entry.userTarget]
+      : modelEntries(entry.task, entry.userTarget).map((v) => parseModelEntry(entry.task, v).target).filter((v) => !v.includes(','))))
     .filter((v) => v.includes('/') && !validateTarget(name, v));
+  const existingLists = [existingRow?.userTarget ?? '', existingRow?.target ?? '']
+    .filter((v) => modelEntries(name, v).length > 1 && !validateTarget(name, v));
 
   const choiceOptions: Array<{ value: string; label?: string; hint?: string }> = [];
   if (name === 'other-family') {
@@ -382,6 +395,11 @@ async function editModels(options: { catalog?: string; project?: boolean }) {
       );
     }
     const seen = new Set<string>();
+    for (const list of existingLists) {
+      if (seen.has(list)) continue;
+      seen.add(list);
+      choiceOptions.push({ value: list, label: list, hint: 'existing list, every model runs' });
+    }
     for (const item of catalogTargets) {
       if (seen.has(item.target)) continue;
       seen.add(item.target);
@@ -393,12 +411,16 @@ async function editModels(options: { catalog?: string; project?: boolean }) {
       choiceOptions.push({ value: target, label: target, hint: 'existing config' });
     }
     choiceOptions.push({ value: '', label: 'Clear override (use default)' });
-    choiceOptions.push({ value: 'manual', label: 'Enter provider/model manually' });
+    choiceOptions.push({
+      value: 'manual',
+      label: takesModelList(name) ? 'Enter one model or a comma-separated list manually' : 'Enter provider/model manually',
+    });
   }
 
   const choice = await autocomplete({
     ...io,
     message: `Model for ${name}`,
+    initialValue: existingLists[0],
     options: choiceOptions,
   });
   if (isCancel(choice)) return;
@@ -407,25 +429,33 @@ async function editModels(options: { catalog?: string; project?: boolean }) {
     ? choice
     : await text({
       ...io,
-      message: name === 'other-family' ? 'Ordered providers or provider/model targets' : 'Model target (provider/model)',
+      message: name === 'other-family'
+        ? 'Ordered providers or provider/model targets'
+        : takesModelList(name) ? 'Models that all run (provider/model[@effort], comma-separated)' : 'Model target (provider/model)',
       initialValue: existingRow?.userTarget,
       validate: (value) => validateTarget(name, value?.trim() ?? ''),
     });
   if (isCancel(target)) return;
   const resolvedTarget = target.trim();
 
-  let effort = '';
-  if (resolvedTarget && !['other-family', 'other-family, inherit'].includes(resolvedTarget) && name !== 'interrogate' && name !== 'arena') {
-    const matchedCatalog = catalogTargets.find((entry) => entry.target === resolvedTarget);
-    const effortOpt = modelEffortOption(matchedCatalog ? { id: matchedCatalog.modelId, options: matchedCatalog.options } : undefined);
-    const allowedEfforts = effortOpt?.values?.map(String) ?? ['low', 'medium', 'high', 'xhigh', 'max'];
+  const entries = modelEntries(name, resolvedTarget).map((entry) => parseModelEntry(name, entry));
+  const effortTargets = entries.filter((entry) => !entry.effort).map((entry) => entry.target);
+  let effort: string | undefined = effortTargets.length > 0 ? '' : undefined;
+  if (resolvedTarget && effortTargets.length > 0 && !['other-family', 'other-family, inherit'].includes(resolvedTarget) && name !== 'interrogate' && name !== 'arena') {
+    const effortOpts = effortTargets.map((effortTarget) => {
+      const matchedCatalog = catalogTargets.find((entry) => entry.target === effortTarget);
+      return modelEffortOption(matchedCatalog ? { id: matchedCatalog.modelId, options: matchedCatalog.options } : undefined);
+    });
+    const [allowedEfforts, ...otherEfforts] = effortOpts.map((opt) => opt?.values?.map(String) ?? ['low', 'medium', 'high', 'xhigh', 'max']);
+    const sharedEfforts = allowedEfforts.filter((value) => otherEfforts.every((values) => values.includes(value)));
+    const label = entries.length > 1 ? ` (${effortTargets.join(', ')})` : effortOpts[0] ? ` (${effortOpts[0].id})` : '';
     const pickedEffort = await select({
       ...io,
-      message: `Effort for ${name}${effortOpt ? ` (${effortOpt.id})` : ''}`,
-      initialValue: allowedEfforts.includes(existingRow?.userEffort ?? '') ? existingRow!.userEffort : '',
+      message: `Effort for ${name}${label}`,
+      initialValue: sharedEfforts.includes(existingRow?.userEffort ?? '') ? existingRow!.userEffort : '',
       options: [
         { value: '', label: 'Use provider default' },
-        ...allowedEfforts.map((value) => ({ value })),
+        ...sharedEfforts.map((value) => ({ value })),
       ],
     });
     if (isCancel(pickedEffort)) return;
@@ -439,7 +469,7 @@ async function editModels(options: { catalog?: string; project?: boolean }) {
 
   const next = resolvedTarget === '' && !isNew
     ? unsetTaskAssignment(home, name, { projectDir: projDir })
-    : setTaskAssignment(home, name, { target: resolvedTarget, effort, use: use?.trim() }, { projectDir: projDir, catalog });
+    : setTaskAssignment(home, name, { target: resolvedTarget, ...(effort !== undefined ? { effort } : {}), use: use?.trim() }, { projectDir: projDir, catalog });
   console.log(formatEffectiveRows(next));
   if (!projDir) printShadowNotices(next, name);
 }
@@ -726,6 +756,8 @@ program.command('doctor')
       issues.push(`project config: ${modelsState.project.projectConfigError}`);
     }
     for (const row of modelsState.rows) {
+      const listError = takesModelList(row.task) && row.entries ? validateTarget(row.task, row.target) : undefined;
+      if (listError) issues.push(`model ${row.task}: ${listError}`);
       for (const target of rowProviderTargets(row)) {
         const err = inspectTargetAvailability(target, catalog);
         if (err) issues.push(`model ${row.task} (${target}): ${err}`);
@@ -845,7 +877,7 @@ modelCommand.command('explain [task]')
   });
 
 modelCommand.command('set <task> <target>')
-  .description('Set a task, panel, or work-type model assignment (use "" to clear)')
+  .description('Set a task, panel, or work-type model assignment (use "" to clear). judgment takes a comma-separated list, and every listed model runs')
   .option('--effort <effort>', 'low, medium, high, xhigh, max, or a value the target model lists')
   .option('--option <k=v>', 'provider option pair (repeatable)', collectList, [])
   .option('--fallback <targets>', 'comma-separated fallback provider/model targets')
@@ -988,11 +1020,12 @@ modelCommand.command('resolve <task>')
       if (resolved.mode === 'panel') {
         return `${resolved.task}: ${JSON.stringify(resolved.seats)}`;
       }
-      if (resolved.target) {
-        const optsText = Object.entries(resolved.target.options).map(([id, value]) => `${id}=${String(value)}`).join(',');
-        return `${resolved.task} -> ${resolved.target.providerInstanceId}/${resolved.target.model}${optsText ? ` (${optsText})` : ''} [${resolved.mode}]`;
+      if (resolved.seats) {
+        return resolved.seats
+          .map((seat) => [formatResolved(seat.seat, seat), ...seat.unavailable.map(({ reason }) => reason)].join(': '))
+          .join('\n');
       }
-      return `${resolved.task} -> ${resolved.mode}${resolved.alias ? ` (${resolved.alias})` : ''}`;
+      return formatResolved(resolved.task, resolved);
     });
   });
 

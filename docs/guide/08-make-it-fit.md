@@ -60,7 +60,7 @@ A `### Models` table defines custom work types alongside orbit's built-in roles 
 
 - **Task** names a role, a panel slot, or a custom work type in kebab case.
 - **Use for** describes what work matches the row. Row order breaks ties, so place narrow rows above broad ones.
-- **Model** is `inherit` or a `<providerInstanceId>/<model>` target. On `other-family` it is an ordered list of providers or targets. On `interrogate` and `arena` it is a comma-separated list of seats (`role`, `other-family`, or `<provider>/<model>[@effort]`), with `judge = <seat>` for arena's judge.
+- **Model** is `inherit` or a `<providerInstanceId>/<model>` target. On `judgment` it may also be a comma-separated list of models, where `<providerInstanceId>/<model>` entries may append `@<effort>`. Read-only steps run every listed model in parallel, and writing steps use the first. On `other-family` it is an ordered list of providers or targets tried in order for one seat. On `interrogate` and `arena` it is a comma-separated list of seats (`role`, `other-family`, or `<provider>/<model>[@effort]`), with `judge = <seat>` for arena's judge.
 - **Effort** is `low`, `medium`, `high`, `xhigh`, `max`, or a value the target model supports. Leave it empty on `interrogate` and `arena`, where each seat takes `@<effort>`.
 
 ### See which row a spawn takes
@@ -73,19 +73,19 @@ A `### Models` table defines custom work types alongside orbit's built-in roles 
 1. Steps that set their own model or effort keep it, such as `/recall` fan-out or the `show-me-your-work` trail reviewer.
 2. Spawns that name a role take that role's row. Panels always use their role or panel rows and never take a work type. `comment-sicko` takes no row and runs on `inherit`.
 3. Any other `poteto-agent` unit takes the first work type whose `Use for` matches. If a unit fits two types, the lead splits it when each part verifies on its own, else runs it as the harder type.
-4. Units that fit no work type tier by difficulty. Prose and the hardest code changes go to `judgment`, and the rest go to `code`. When work types exist, the reply names unmatched units so you can add a row.
+4. Units that fit no work type tier by difficulty. Prose and the hardest code changes go to `judgment` (using the first entry when `judgment` is a list), and the rest go to `code`. When work types exist, the reply names unmatched units so you can add a row.
 
 Rows apply to subagents only, not the lead's own thread model. Each brief and todo item records its resolved row as `Work type: <name>` or `Role: <role>`.
 
 ### Set an exact effort, with a step up
 
-A filled Effort cell is passed as written. When empty, `gitops`, `verifier`, `advisor`, and `comment-sicko` keep their agent file defaults, while other spawns pick `high` for judgment work, `medium` for code edits, and `low` only for edits with no logic.
+A filled Effort cell is passed as written, except on `judgment` where an entry's `@<effort>` overrides the row's Effort cell. When empty, `gitops`, `verifier`, `advisor`, and `comment-sicko` keep their agent file defaults, while other spawns pick `high` for judgment work, `medium` for code edits, and `low` only for edits with no logic.
 
 Work-type Model and Effort cells can add `, <value> after <n> failed tries`. A failed try is a delegate that fails review or checks, crashes, or returns nothing. Parallel bakeoffs count no tries, and split units start at zero. If a spawn's model is unavailable or rate-limited, the lead retries once on the session model and notes the fallback in the reply. See [Run a row on another provider](../t3-code.md#run-a-row-on-another-provider) for cross-provider target routing.
 
 ### Give the panels a second family in T3 Code
 
-Under the defaults, `judgment` and `code` both inherit the session model, so two-model panels lose diversity. Setting `code` to another model adds a second model. Setting `other-family` fills one seat on a different model family across five places, namely arena's judge, interrogate's second adversary, the `show-me-your-work` trail reviewer, the `autopilot-full` audit seat, and the verifier when its row asks for it.
+Under the defaults, `judgment` and `code` both inherit the session model, so two-model panels lose diversity. Setting `code` to another model, or giving `judgment` a list of models, adds diversity. Setting `other-family` fills one seat on a different model family across five places, namely arena's judge, interrogate's second adversary, the `show-me-your-work` trail reviewer, the `autopilot-full` audit seat, and the verifier when its row asks for it.
 
 ```md
 | `other-family` | | codex, gemini | |

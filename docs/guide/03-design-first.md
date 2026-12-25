@@ -33,8 +33,8 @@ First it sends subagents to trace the systems the change touches, and reuses any
 Arena runs six phases:
 
 - **Frame.** Write one shared prompt and a rubric of 3 to 6 gradeable criteria. Candidates see only the task.
-- **Fan out.** Run two `poteto-agent` candidates in parallel by default, one on `judgment` and one on `code`, each in its own worktree or scratch directory.
-- **Cross-judge.** One read-only judge scores every candidate on a model different from the lead's. When `judgment` and `code` match the lead's model, arena skips the judge unless `other-family` is configured ([Give the panels a second family in T3 Code](./08-make-it-fit.md#give-the-panels-a-second-family-in-t3-code)). Configure custom panel rows with `orbit models set` or in `AGENTS.md`.
+- **Fan out.** Follow a configured `arena` Models row, running one `poteto-agent` per seat at that seat's effort. With no `arena` row, run two candidates in parallel, one on `judgment` and one on `code`, each in its own worktree or scratch directory. A runner seat that names `judgment` uses the first entry when `judgment` is a list.
+- **Cross-judge.** Follow the configured `arena` judge seat, using the first entry when it names `judgment`. With no configured judge, one read-only judge scores every candidate on `other-family`, or else the first entry in `judgment` and then `code` that differs from the lead's model. When every candidate matches the lead's model, arena skips the judge ([Give the panels a second family in T3 Code](./08-make-it-fit.md#give-the-panels-a-second-family-in-t3-code)). Configure custom panel rows with `orbit models set` or in `AGENTS.md`.
 - **Pick.** The lead reads and scores every candidate against the rubric, compares with the judge, and picks the base easiest to extend without breaking invariants.
 - **Graft.** Fold one or two strong parts from losing candidates into the base by hand, or through a fresh `poteto-agent` inside a flow. If candidates converge, skip grafting. If they diverge wildly, reframe and rerun.
 - **Verify.** Verify the merged artifact like any other change.
@@ -53,7 +53,7 @@ Before spawning, swarm declares what done means and picks a shape. Partition giv
 
 ## Invite a hostile review with `/interrogate`
 
-`/interrogate` sends two adversaries to break a change in isolated worktrees. By default one runs on `judgment` and one on `code`. Configure `other-family` or custom panel rows via `orbit models set` or `AGENTS.md` to put the second adversary on another family.
+`/interrogate` sends adversaries to break a change in isolated worktrees. It follows a configured `interrogate` Models row, running one agent per seat at that seat's effort. With no `interrogate` row, it runs one seat on `judgment` and one on `code` (or on `other-family` when configured). Any seat that names `judgment` expands to one adversary per entry in a `judgment` list. Configure `other-family` or custom panel rows via `orbit models set` or `AGENTS.md`.
 
 ```text
 /interrogate this branch. i think the new cache could serve one user's data to another.

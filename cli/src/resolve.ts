@@ -11,6 +11,7 @@ import {
   CANONICAL_TASKS,
   getEffectiveAssignments,
   normalizeTaskName,
+  parseModelEntry,
   parseSeatEntry,
   type EffectiveAssignmentRow,
   type OnAllFailedPolicy,
@@ -277,8 +278,9 @@ function resolveRowAssignment(
   const modelEscalated = modelStep !== undefined && tries >= modelStep.after;
   const effortEscalated = effortStep !== undefined && tries >= effortStep.after;
   const escalated = modelEscalated || effortEscalated;
-  const effectiveTarget = (modelEscalated && modelStep.target) ? modelStep.target : row.target;
-  const effectiveEffort = effortEscalated ? effortStep.effort : row.effort;
+  const entry = parseModelEntry(row.task, (modelEscalated && modelStep.target) ? modelStep.target : row.target);
+  const effectiveTarget = entry.target;
+  const effectiveEffort = effortEscalated ? effortStep.effort : entry.effort ?? row.effort;
   const effectiveOptions = { ...row.options, ...(modelEscalated ? modelStep.options : undefined) };
   const requestedEffort = effectiveEffort || undefined;
 
@@ -459,11 +461,20 @@ export function resolveTask(options: {
       );
     };
     const entries = row.entries ?? [];
+    const resolveFirst = (seat: string, entry: string, label: string): SeatResult => {
+      const { seats: _seats, ...first } = resolveSeat(entry, label);
+      return { seat, ...first };
+    };
     const seats: SeatResult[] = normalized === 'interrogate'
-      ? entries.map((entry, idx) => ({ seat: `adversary-${idx + 1}`, ...resolveSeat(entry, 'interrogate-seat') }))
+      ? entries
+        .flatMap((entry): ResolveTaskResult[] => {
+          const resolved = resolveSeat(entry, 'interrogate-seat');
+          return resolved.seats ?? [resolved];
+        })
+        .map((resolved, idx) => ({ ...resolved, seat: `adversary-${idx + 1}` }))
       : [
-        ...entries.map((entry, idx) => ({ seat: `runner-${idx + 1}`, ...resolveSeat(entry, `arena-runner-${idx + 1}`) })),
-        { seat: 'judge', ...resolveSeat(row.judge ?? 'other-family', 'arena-judge') },
+        ...entries.map((entry, idx) => resolveFirst(`runner-${idx + 1}`, entry, `arena-runner-${idx + 1}`)),
+        resolveFirst('judge', row.judge ?? 'other-family', 'arena-judge'),
       ];
     return {
       kind: 'panel',
@@ -486,17 +497,20 @@ export function resolveTask(options: {
     // Unknown work type falls back to code per Orbit's defaults.
     row = state.rows.find((r) => r.task === 'code')!;
   }
-  return resolveRowAssignment(row.task, row, state.rows, catalog, session, tries, runtimeMode);
+  const { task, entries, ...cells } = row;
+  const resolveEntry = (target: string) =>
+    resolveRowAssignment(task, { ...cells, task, target }, state.rows, catalog, session, tries, runtimeMode);
+  const first = resolveEntry(entries?.[0] ?? row.target);
+  if (!entries) return first;
+  const results = [first, ...entries.slice(1).map(resolveEntry)];
+  return { ...first, seats: results.map((result, idx) => ({ seat: `${task}-${idx + 1}`, ...result })) };
 }
 
 /** List every `<provider>/<model>` target a row names, including roster entries, panel seats, the arena judge, fallbacks, and escalation. */
 export function rowProviderTargets(row: EffectiveAssignmentRow): string[] {
-  // Only interrogate and arena seats carry `@<effort>`. Elsewhere `@` may be part of the model id, as resolveTask reads it.
   const named = [...(row.entries ?? [row.target]), ...(row.judge ? [row.judge] : [])];
-  const seats = row.task === 'interrogate' || row.task === 'arena'
-    ? named.map((entry) => parseSeatEntry(entry).target)
-    : named;
-  const entries = [...seats, ...row.fallbacks, ...(row.escalate?.model?.target ? [row.escalate.model.target] : [])];
+  const bare = (entry: string) => parseModelEntry(row.task, entry).target;
+  const entries = [...named.map(bare), ...row.fallbacks, ...(row.escalate?.model?.target ? [bare(row.escalate.model.target)] : [])];
   return [...new Set(entries.filter((target) => target.includes('/')))];
 }
 

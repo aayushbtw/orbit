@@ -53,7 +53,7 @@ The provider and checkout requirement decide where a child runs, not the model. 
 
 ## Run a row on another provider
 
-Any Models row's Model cell can hold one target, `<providerInstanceId>/<model>`, split at the first `/`. A `, <value> after <n> failed tries` fallback value can be a target too. The `other-family` row keeps its ordered list. Here are the rows for an Antigravity lead on `gemini-pro-orchestrator-neon` that writes code on Opus, asks Fable for advice, and writes docs on its own model.
+Any Models row's Model cell can hold one target, `<providerInstanceId>/<model>`, split at the first `/`. A `, <value> after <n> failed tries` fallback value can be a target too. The `judgment` row may also hold a comma-separated list of models (with optional `@<effort>` on each target), where read-only steps run every entry in parallel and writing steps use the first. The `other-family` row keeps its ordered list, and `interrogate` and `arena` keep their seat lists. Here are the rows for an Antigravity lead on `gemini-pro-orchestrator-neon` that writes code on Opus, asks Fable for advice, and writes docs on its own model.
 
 ```md
 | `code` | | claudeAgent/claude-opus-5-6 | medium |

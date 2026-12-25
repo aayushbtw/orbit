@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { modelEffortOption, type CapabilitiesSnapshot, type ProviderModel } from './catalog.js';
+import { findCatalogModel, modelEffortOption, type CapabilitiesSnapshot, type ProviderModel } from './catalog.js';
 import type { HostId } from './hosts.js';
 import { orbitPaths, projectRoot, readOptional, withLock, writeFileAtomic } from './paths.js';
 
@@ -76,6 +76,10 @@ export const CANONICAL_TASKS: Record<string, { use: string; default: string }> =
   gitops: { use: 'Commits and PR work (gitops agent)', default: 'inherit' },
 };
 
+export function takesModelList(task: string): boolean {
+  return task === 'judgment';
+}
+
 export const ROLE_ALIASES: Record<string, string> = {
   plan: 'advisor',
   hard: 'judgment',
@@ -122,6 +126,17 @@ function validateSeatEntry(entry: string): boolean {
     || Object.hasOwn(CANONICAL_TASKS, normalizeTaskName(target))
     || LEGACY_ALIASES.includes(target)
     || TARGET_PATTERN.test(target);
+}
+
+export function parseModelEntry(task: string, entry: string): { target: string; effort?: string } {
+  const entriesNameEffort = takesModelList(task) || task === 'interrogate' || task === 'arena';
+  return entriesNameEffort ? parseSeatEntry(entry) : { target: entry };
+}
+
+export function modelEntries(task: string, target: string): string[] {
+  return takesModelList(task) && target.includes(',') && parseRetryCell(target).after === undefined
+    ? splitList(target)
+    : [target];
 }
 
 /** Strip optional backticks and map legacy role aliases to canonical task names. */
@@ -248,6 +263,10 @@ function rowsToProfile(rows: ParsedMarkdownRow[]): ProfileConfig {
 
     const parsedModel = parseRetryCell(row.model);
     const parsedEffort = parseRetryCell(row.effort);
+    if (takesModelList(row.task) && [parsedModel.base, parsedModel.escalated].some((value) => value?.includes(','))) {
+      const err = validateTarget(row.task, row.model);
+      if (err) throw new Error(`Invalid ${row.task} model list "${row.model}" in the Models table. ${err}`);
+    }
     const assignment: TaskAssignment = {
       target: parsedModel.base,
       ...(parsedEffort.base ? { effort: parsedEffort.base } : {}),
@@ -465,6 +484,14 @@ export function validateTarget(rawTask: string, rawValue: string): string | unde
   if (retry.after !== undefined && isSingleModel(retry.base) && retry.escalated && isSingleModel(retry.escalated)) {
     return undefined;
   }
+  if (takesModelList(task)) {
+    const targets = value.split(',').map((entry) => parseSeatEntry(entry).target);
+    if (!targets.every(isSingleModel)) {
+      return `Use one or more comma-separated models for ${task}, each inherit, a supported model value, or <provider>/<model>[@effort]. A list takes no "after <n> failed tries".`;
+    }
+    const repeated = targets.find((target, index) => targets.indexOf(target) !== index);
+    return repeated && `List each ${task} model once. ${repeated} is repeated.`;
+  }
   return 'Use provider/model, inherit, or a supported model value.';
 }
 
@@ -536,6 +563,18 @@ function mergeCells(hits: AssignmentHit[], defaults: { target: string; use: stri
   };
 }
 
+function withoutSingleModelSettings({ options: _options, fallbacks: _fallbacks, escalate: _escalate, ...assignment }: TaskAssignment): TaskAssignment {
+  return assignment;
+}
+
+function mergeRoleCells(task: string, hits: AssignmentHit[], defaults: Parameters<typeof mergeCells>[1]) {
+  const cells = mergeCells(hits, defaults);
+  const entries = modelEntries(task, cells.target);
+  if (entries.length < 2) return cells;
+  const listHits = hits.map(({ assignment, source }) => ({ assignment: withoutSingleModelSettings(assignment), source }));
+  return { ...mergeCells(listHits, defaults), entries };
+}
+
 /** Merge user profile + project AGENTS.md + project .orbit/config.json into effective assignments. */
 export function getEffectiveAssignments(home: string, projectDir?: string): {
   configPath: string;
@@ -570,7 +609,7 @@ export function getEffectiveAssignments(home: string, projectDir?: string): {
     rows.push({
       task,
       kind: 'task',
-      ...mergeCells(hitsFor((data) => data.tasks[task]), { target: meta.default, use: meta.use, ...(task === 'verifier' ? { policy: verifierPolicy } : {}) }),
+      ...mergeRoleCells(task, hitsFor((data) => data.tasks[task]), { target: meta.default, use: meta.use, ...(task === 'verifier' ? { policy: verifierPolicy } : {}) }),
       userTarget: userTask?.target ?? '',
       userEffort: userTask?.effort ?? '',
     });
@@ -711,19 +750,16 @@ export function setTaskAssignment(
       throw new Error(`Invalid arena judge "${update.judge}". Use a role name (${Object.keys(CANONICAL_TASKS).join(', ')}), other-family, or <provider>/<model>[@effort].`);
     }
   }
-  if (update.effort && (task === 'interrogate' || task === 'arena')) {
+  const isSeatPanel = task === 'interrogate' || task === 'arena';
+  if (update.effort && isSeatPanel) {
     throw new Error(`--effort does not apply to the ${task} panel. Put the effort on a seat instead, as <provider>/<model>@<effort>.`);
   }
-  if (update.effort) {
-    let model: ProviderModel | undefined;
-    const providerTarget = Boolean(update.target?.includes('/'));
-    if (update.target && providerTarget) {
-      const idx = update.target.indexOf('/');
-      const providerId = update.target.slice(0, idx);
-      const modelId = update.target.slice(idx + 1);
-      model = options.catalog?.providers.find((p) => p.providerInstanceId === providerId)?.models?.find((m) => m.id === modelId);
-    }
-    const err = validateEffort(update.effort, model, providerTarget);
+  for (const entry of isSeatPanel ? [] : modelEntries(task, update.target ?? '')) {
+    const { target, effort = update.effort } = parseModelEntry(task, entry);
+    if (!effort) continue;
+    const slash = target.indexOf('/');
+    const model = slash < 0 ? undefined : findCatalogModel(options.catalog, target.slice(0, slash), target.slice(slash + 1))?.model;
+    const err = validateEffort(effort, model, slash >= 0);
     if (err) throw new Error(err);
   }
   if (update.use !== undefined && (!update.use.trim() || /[|\r\n\\]/.test(update.use))) {
@@ -765,14 +801,20 @@ export function setTaskAssignment(
 
     if (Object.hasOwn(CANONICAL_TASKS, task)) {
       const prev = profile.tasks[task] ?? { target: '' };
-      const target = update.target !== undefined ? update.target : prev.target;
+      const entries = modelEntries(task, update.target ?? prev.target ?? '');
+      const isList = entries.length > 1;
+      if (isList && (update.options || update.fallbacks?.length || escalateUpdate)) {
+        throw new Error(`A ${task} model list takes no --option, --fallback or --escalate, because every listed model runs. Set one model to use them.`);
+      }
       const effort = update.effort !== undefined ? (update.effort || undefined) : prev.effort;
       const next: TaskAssignment = {
-        target,
+        target: isList ? entries.join(', ') : update.target ?? prev.target,
         ...(effort ? { effort } : {}),
-        ...(update.options ? { options: update.options } : prev.options ? { options: prev.options } : {}),
-        ...(update.fallbacks ? (update.fallbacks.length ? { fallbacks: update.fallbacks } : {}) : prev.fallbacks ? { fallbacks: prev.fallbacks } : {}),
-        ...(escalateUpdate ? { escalate: escalateUpdate } : prev.escalate ? { escalate: prev.escalate } : {}),
+        ...(isList ? {} : {
+          ...(update.options ? { options: update.options } : prev.options ? { options: prev.options } : {}),
+          ...(update.fallbacks ? (update.fallbacks.length ? { fallbacks: update.fallbacks } : {}) : prev.fallbacks ? { fallbacks: prev.fallbacks } : {}),
+          ...(escalateUpdate ? { escalate: escalateUpdate } : prev.escalate ? { escalate: prev.escalate } : {}),
+        }),
         ...(update.onAllFailed ? { onAllFailed: update.onAllFailed } : prev.onAllFailed ? { onAllFailed: prev.onAllFailed } : {}),
         ...(update.use !== undefined ? { use: update.use } : prev.use ? { use: prev.use } : {}),
       };
