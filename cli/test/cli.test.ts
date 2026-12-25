@@ -511,6 +511,48 @@ test('models set warns when a project file overrides the task it writes to the u
   json('models', 'set', 'code', 'codex/gpt-5');
 });
 
+test('models set stores a judgment list, checks each entry, and drops single-model settings', () => {
+  const [a, b] = ['claudeAgent/opus-x', 'claudeAgent/fable-x'];
+  seed('.config/orbit/capabilities.json', JSON.stringify({ providers: [{
+    providerInstanceId: 'claudeAgent',
+    models: [
+      { id: 'opus-x', options: [{ id: 'effort', values: ['low', 'high', 'ultra'] }] },
+      { id: 'fable-x', options: [{ id: 'effort', values: ['low', 'high'] }] },
+    ],
+  }] }));
+  const saved = () => JSON.parse(readFileSync(join(home, '.config/orbit/config.json'), 'utf8')).profiles.default.tasks.judgment;
+
+  json('models', 'set', 'judgment', a, '--effort', 'low', '--option', 'fast=true', '--fallback', 'x/y', '--escalate', '2:x/z');
+  expect(Object.keys(saved()).sort()).toEqual(['effort', 'escalate', 'fallbacks', 'options', 'target']);
+  const before = saved();
+  for (const [args, message] of [
+    [[`${a}, ${a}`], `${a} is repeated`],
+    [[`${a}@low, ${a}@high`], `${a} is repeated`],
+    [['inherit, inherit'], 'inherit is repeated'],
+    [[`${a}, `], 'comma-separated models'],
+    [[`${a}, opus@high`], 'comma-separated models'],
+    [[`${a}, ${b}, x/y after 2 failed tries`], 'takes no "after <n> failed tries"'],
+    [[`${a}, ${b}`, '--fallback', 'x/y'], 'takes no --option, --fallback or --escalate'],
+    [[`${a}, ${b}`, '--option', 'fast=true'], 'takes no --option, --fallback or --escalate'],
+    [[`${a}, ${b}`, '--escalate', '2:x/z'], 'takes no --option, --fallback or --escalate'],
+    [[`${a}, ${b}`, '--effort', 'ultra'], 'Choose effort from low, high for fable-x'],
+    [[`${a}, ${b}@ultra`], 'Choose effort from low, high for fable-x'],
+  ] as Array<[string[], string]>) {
+    const res = run('models', 'set', 'judgment', ...args);
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(message);
+  }
+  expect(saved()).toEqual(before);
+
+  const rows = json('models', 'set', 'hard', `${a},${b}@high`, '--effort', 'ultra');
+  expect(saved()).toEqual({ target: `${a}, ${b}@high`, effort: 'ultra' });
+  expect(rows.find((r: Item) => r.task === 'judgment')).toMatchObject({ target: `${a}, ${b}@high`, entries: [a, `${b}@high`], effort: 'ultra' });
+  expect(run('models', 'list').stdout).toContain(`judgment: ${a}, ${b}@high / ultra (`);
+  expect(run('models', 'explain', 'judgment').stdout).toContain(`judgment: ${a}, ${b}@high / ultra (`);
+
+  expect(run('models', 'set', 'code', `${a}, ${b}`).status).toBe(1);
+});
+
 test('profiles can save, switch, inspect, and delete independently', () => {
   json('models', 'set', 'code', 'codex/gpt-6.2-sol', '--effort', 'medium');
   json('profile', 'save', 'fast-mode');

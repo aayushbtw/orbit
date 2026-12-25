@@ -466,3 +466,135 @@ test('doctor and resolve agree that @ is part of a single-task model id', () => 
     'model code (claudeAgent/claude-opus-5-5@beta): model claude-opus-5-5@beta not listed on claudeAgent',
   ]);
 });
+
+const OPUS = 'claudeAgent/claude-opus-5-5';
+const FABLE = 'claudeAgent/claude-fable-5-2';
+const SOL = 'codex/gpt-6.2-sol';
+const brief = (r: Item) => [r.seat, r.mode, r.target && `${r.target.providerInstanceId}/${r.target.model}`, r.requestedEffort];
+
+test('a judgment list resolves every entry, and the top level is the first one', () => {
+  json('models', 'set', 'judgment', `${OPUS}@high,${FABLE}@low, ${SOL}, inherit`, '--effort', 'medium');
+  const res = json('models', 'resolve', 'judgment');
+  expect(res.seats.map(brief)).toEqual([
+    ['judgment-1', 'delegate', OPUS, 'high'],
+    ['judgment-2', 'delegate', FABLE, 'low'],
+    ['judgment-3', 'delegate', SOL, 'medium'],
+    ['judgment-4', 'inherit', null, 'medium'],
+  ]);
+  expect(res.seats.map((s: Item) => s.target?.options)).toEqual([{ effort: 'high' }, { effort: 'low' }, { reasoningEffort: 'medium' }, undefined]);
+  const { seats, ...top } = res;
+  const { seat: _seat, ...first } = seats[0];
+  expect(top).toEqual(first);
+  expect(top.kind).toBe('task');
+  expect(json('models', 'resolve', 'hard').seats).toHaveLength(4);
+
+  expect(run('models', 'resolve', 'judgment').stdout.trim().split('\n')).toEqual([
+    `judgment-1 -> ${OPUS} (effort=high) [delegate]`,
+    `judgment-2 -> ${FABLE} (effort=low) [delegate]`,
+    `judgment-3 -> ${SOL} (reasoningEffort=medium) [delegate]`,
+    'judgment-4 -> inherit',
+  ]);
+});
+
+test('one judgment entry has no seats and may carry its own effort', () => {
+  json('models', 'set', 'judgment', `${OPUS}@high`, '--effort', 'low');
+  const res = json('models', 'resolve', 'judgment');
+  expect(res).toMatchObject({ mode: 'delegate', requestedEffort: 'high', target: { model: 'claude-opus-5-5', options: { effort: 'high' } } });
+  expect(res).not.toHaveProperty('seats');
+  expect(json('models', 'list').find((r: Item) => r.task === 'judgment')).not.toHaveProperty('entries');
+});
+
+test('an unavailable judgment entry keeps its seat and never blocks the others', () => {
+  const missing = 'claudeAgent/claude-gone-1';
+  const reason = 'model claude-gone-1 not listed on claudeAgent';
+
+  json('models', 'set', 'judgment', `${missing}, ${OPUS}`);
+  const badFirst = json('models', 'resolve', 'judgment');
+  expect(badFirst).toMatchObject({ mode: 'unavailable', target: null, unavailable: [{ entry: missing, reason }] });
+  expect(badFirst.seats.map((s: Item) => s.mode)).toEqual(['unavailable', 'delegate']);
+  expect(badFirst.seats[1].unavailable).toEqual([]);
+
+  json('models', 'set', 'judgment', `${OPUS}, ${missing}`);
+  const badLast = json('models', 'resolve', 'judgment');
+  expect(badLast).toMatchObject({ mode: 'delegate', target: { model: 'claude-opus-5-5' }, unavailable: [] });
+  expect(badLast.seats[1]).toMatchObject({ seat: 'judgment-2', mode: 'unavailable', target: null, unavailable: [{ entry: missing, reason }] });
+  expect(run('models', 'resolve', 'judgment').stdout).toContain(`judgment-2 -> unavailable: ${reason}`);
+});
+
+test('interrogate expands a judgment list and arena takes its first entry', () => {
+  json('models', 'set', 'judgment', `${OPUS}@high, ${FABLE}@low`);
+  json('models', 'set', 'interrogate', `${SOL}, hard, code`);
+  expect(json('models', 'resolve', 'interrogate').seats.map(brief)).toEqual([
+    ['adversary-1', 'delegate', SOL, undefined],
+    ['adversary-2', 'delegate', OPUS, 'high'],
+    ['adversary-3', 'delegate', FABLE, 'low'],
+    ['adversary-4', 'inherit', null, undefined],
+  ]);
+
+  json('models', 'set', 'arena', 'judgment, code', '--judge', 'judgment');
+  const arena = json('models', 'resolve', 'arena');
+  expect(arena.seats.map(brief)).toEqual([
+    ['runner-1', 'delegate', OPUS, 'high'],
+    ['runner-2', 'inherit', null, undefined],
+    ['judge', 'delegate', OPUS, 'high'],
+  ]);
+  for (const seat of arena.seats) expect(seat).not.toHaveProperty('seats');
+});
+
+test('project layers set a judgment list, and it ignores single-model settings from other layers', () => {
+  json('models', 'set', 'judgment', 'grok/grok-4.7', '--effort', 'low', '--option', 'fastMode=true', '--fallback', SOL, '--escalate', `1:${FABLE}`);
+  writeFileSync(join(workspace, 'AGENTS.md'), modelsTable(`| judgment | | ${OPUS}@high, ${SOL} | |\n`));
+  const fromTable = json('models', 'resolve', 'judgment', '--tries', '3');
+  expect(fromTable.source).toContain('AGENTS.md');
+  expect(fromTable.escalated).toBe(false);
+  expect(fromTable.seats.map(brief)).toEqual([
+    ['judgment-1', 'delegate', OPUS, 'high'],
+    ['judgment-2', 'delegate', SOL, 'low'],
+  ]);
+  expect(fromTable.seats.map((s: Item) => [s.candidates.length, s.target.options])).toEqual([[1, { effort: 'high' }], [1, { reasoningEffort: 'low' }]]);
+
+  json('models', 'set', 'judgment', `opus, ${FABLE}`, '--project');
+  const fromOrbit = json('models', 'resolve', 'judgment');
+  expect(fromOrbit.source).toContain(join('.orbit', 'config.json'));
+  expect(fromOrbit.seats.map(brief)).toEqual([
+    ['judgment-1', 'alias', null, 'low'],
+    ['judgment-2', 'delegate', FABLE, 'low'],
+  ]);
+});
+
+test('a, b after n failed tries on judgment stays one model that escalates', () => {
+  writeFileSync(join(workspace, 'AGENTS.md'), modelsTable(`| judgment | | ${OPUS}, ${SOL} after 2 failed tries | high |\n`));
+  const before = json('models', 'resolve', 'judgment', '--tries', '1');
+  expect(before).toMatchObject({ escalated: false, target: { model: 'claude-opus-5-5' } });
+  const after = json('models', 'resolve', 'judgment', '--tries', '2');
+  expect(after).toMatchObject({ escalated: true, target: { model: 'gpt-6.2-sol' } });
+  for (const res of [before, after]) expect(res).not.toHaveProperty('seats');
+
+  writeFileSync(join(workspace, 'AGENTS.md'), modelsTable(`| judgment | | ${OPUS}@high, ${SOL}@low after 2 failed tries | medium |\n`));
+  expect(json('models', 'resolve', 'judgment', '--tries', '1').target.options).toEqual({ effort: 'high' });
+  expect(json('models', 'resolve', 'judgment', '--tries', '2').target).toMatchObject({ model: 'gpt-6.2-sol', options: { reasoningEffort: 'low' } });
+});
+
+test('doctor checks each judgment entry without its effort and reports a repeated one', () => {
+  json('install', '--yes');
+  json('models', 'set', 'judgment', `${OPUS}@high, ${SOL}@ultra`);
+  expect(json('doctor').issues).toEqual([]);
+
+  json('models', 'set', 'judgment', `${OPUS}@high, claudeAgent/claude-haiku-9@low`);
+  expect(json('doctor').issues).toEqual([
+    'model judgment (claudeAgent/claude-haiku-9): model claude-haiku-9 not listed on claudeAgent',
+  ]);
+
+  mkdirSync(join(workspace, '.orbit'));
+  writeFileSync(join(workspace, '.orbit/config.json'), JSON.stringify({ tasks: { judgment: { target: `${OPUS}, ${OPUS}` } } }));
+  expect(json('doctor').issues).toEqual([`model judgment: List each judgment model once. ${OPUS} is repeated.`]);
+
+  rmSync(join(workspace, '.orbit'), { recursive: true });
+  for (const [cell, message] of [
+    [`${OPUS}, ${OPUS}`, 'is repeated'],
+    [`${OPUS}, ${FABLE}, ${SOL} after 2 failed tries`, 'takes no "after <n> failed tries"'],
+  ]) {
+    writeFileSync(join(workspace, 'AGENTS.md'), modelsTable(`| judgment | | ${cell} | |\n`));
+    expect(json('status').projectConfigError).toContain(message);
+  }
+});
