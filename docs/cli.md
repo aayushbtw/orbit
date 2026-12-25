@@ -68,9 +68,9 @@ User-wide model routing lives in `~/.config/orbit/config.json` under named profi
 
 Model routing covers these tasks and precedence rules:
 
-- **Built-in roles.** `advisor`, `judgment`, `code`, `verifier`, and `gitops` all default to `inherit`, which runs the session's model. Legacy aliases `plan`, `hard`, `verify`, and `fast` also resolve.
+- **Built-in roles.** `advisor`, `judgment`, `code`, `verifier`, and `gitops` all default to `inherit`, which runs the session's model. Legacy aliases `plan`, `hard`, `verify`, and `fast` also resolve. `judgment` (and `hard`) also accepts a comma-separated list of models with no duplicate targets, fallbacks, or `after <n> failed tries` escalations. Read-only steps run every listed model in parallel, and writing steps use the first.
 - **Panel slots and work types.** `other-family`, `interrogate`, and `arena` configure cross-family and multi-seat panels. You can also define custom work types such as `writing`.
-- **Effort levels.** Effort accepts `low`, `medium`, `high`, `xhigh`, `max`, or any value the target model's effort option lists.
+- **Effort levels.** Effort accepts `low`, `medium`, `high`, `xhigh`, `max`, or any value the target model's effort option lists. On `judgment`, a `<providerInstanceId>/<model>` entry may append `@<effort>`, and entries without it use the row's effort. On every other role, `@` stays part of the model id.
 - **Override order.** Project overrides in `.orbit/config.json` win first, followed by `AGENTS.md` under `### Models`, then the active user profile in `~/.config/orbit/config.json`, then built-in defaults.
 
 Use `orbit models` interactively or run subcommands directly:
@@ -82,6 +82,7 @@ orbit models list
 orbit models explain code
 orbit models set code claudeAgent/claude-opus-5-6 --effort medium
 orbit models set judgment codex/gpt-6.2-sol --effort high
+orbit models set judgment "claudeAgent/claude-opus-5-6@high, claudeAgent/claude-fable-5-2@medium"
 orbit models set verifier other-family
 orbit models set interrogate "judgment, codex/gpt-6.2-sol@high"
 orbit models set arena "judgment, code" --judge other-family
@@ -97,7 +98,7 @@ Panel seats and catalog commands follow these rules:
 - **Panel seats.** `interrogate` and `arena` accept comma-separated role names, `other-family`, or `<provider>/<model>[@effort]` targets. `--effort` is rejected on both panels because each seat sets its own `@<effort>`.
 - **Arena judge.** Pass `--judge <seat>` in the CLI using the same seat syntax. In `AGENTS.md`, write `judge=<seat>` inside the Model cell, such as `| arena | | judgment, code, judge = other-family | |`. Malformed panel entries show up as project config errors in `orbit status` and `orbit doctor`.
 - **Catalog sync.** `orbit models sync` fetches live providers and options from T3 when run inside a T3 terminal, or reads a JSON file with `--from <file>`.
-- **Target resolution and validation.** `orbit models resolve <task>` outputs the exact `delegate_task` payload, including provider-native option keys (`effort`, `reasoningEffort`, `thought_level`), retry escalations, and family checks. Its `target.options` is an object that maps each option id to its value. `orbit doctor` validates every configured target against the synced catalog and reports malformed `.orbit/config.json` files.
+- **Target resolution and validation.** `orbit models resolve <task>` outputs the exact `delegate_task` payload, including provider-native option keys (`effort`, `reasoningEffort`, `thought_level`), retry escalations, and family checks. Its `target.options` is an object that maps each option id to its value. When `judgment` lists two or more entries, `orbit models resolve judgment --json` keeps the first entry's top-level fields and adds `seats`. Each `seats` item holds one resolved target in list order (`judgment-1`, `judgment-2`, and so on) with its own `mode`, `target`, and `unavailable` reason. `orbit doctor` validates every configured target against the synced catalog and reports malformed `.orbit/config.json` files.
 
 Manage saved model presets with `orbit profile`:
 

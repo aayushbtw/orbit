@@ -65,15 +65,15 @@ The lead spawns these roles automatically during a flow. You can also ask for th
 
 Orbit registers no native agents. Each role name refers to `plugin/agents/<name>.md`, and the lead enforces tool limits and effort in the child brief.
 
-All five roles (`advisor`, `judgment`, `code`, `verifier`, and `gitops`) default to `inherit`, which runs on the session's model. Configure overrides in `.orbit/config.json`, `AGENTS.md` under `### Models`, or `~/.config/orbit/config.json`. The `other-family`, `interrogate`, and `arena` entries configure cross-family and multi-seat panels. `comment-sicko` takes no row and always runs on `inherit`. See [Route work by work type](guide/08-make-it-fit.md#route-work-by-work-type).
+All five roles (`advisor`, `judgment`, `code`, `verifier`, and `gitops`) default to `inherit`, which runs on the session's model. `judgment` also accepts a comma-separated list of models, where read-only steps run every listed entry in parallel and writing steps use the first. Configure overrides in `.orbit/config.json`, `AGENTS.md` under `### Models`, or `~/.config/orbit/config.json`. The `other-family`, `interrogate`, and `arena` entries configure cross-family and multi-seat panels. `comment-sicko` takes no row and always runs on `inherit`. See [Route work by work type](guide/08-make-it-fit.md#route-work-by-work-type).
 
 | Role | Model and effort | Job |
 | --- | --- | --- |
-| `poteto-agent` | Uses the matching work-type row. With no match, uses `judgment` for prose and the hardest changes, else `code`. Both default to `inherit`. Default effort is `medium`, with `high` for hard or judgment units and `low` for non-logic edits. | Writes code for each unit so no agent reviews its own code. |
+| `poteto-agent` | Uses the matching work-type row. With no match, uses `judgment` (the first entry if `judgment` is a list) for prose and the hardest changes, else `code`. Both default to `inherit`. Default effort is `medium`, with `high` for hard or judgment units and `low` for non-logic edits. | Writes code for each unit so no agent reviews its own code. |
 | `gitops` | Defaults to `inherit` at `low` effort, or uses the `gitops` row. | Runs commits, pushes, PR operations, and merges. |
 | `comment-sicko` | Always runs on `inherit` at `medium` effort. | Removes comments outside its keep list and flags workaround code before review. |
 | `verifier` | Defaults to `inherit` at `high` effort, or uses the `verifier` row. Runs in its own worktree with no Edit tool and Write only for scratch scripts. When set to `other-family` or `other-family, inherit`, runs on a listed cross-family provider. | Runs the change like a user before landing and returns `PASS`, `PASS+NOTES`, `FAIL`, or `BLOCKED`. Never the agent that wrote the code. |
-| `advisor` | Defaults to `inherit` at `high` effort, or uses the `advisor` row. Read-only. | Picks an approach before the lead asks you, and reviews each PR diff on the `judgment` model before the verifier runs. |
+| `advisor` | Defaults to `inherit` at `high` effort, or uses the `advisor` row. Read-only. | Picks an approach before the lead asks you, and reviews each PR diff on the `judgment` model (running every listed model in parallel when `judgment` is a list) before the verifier runs. |
 
 The lead triggers each role and skill under these conditions:
 
