@@ -18,6 +18,8 @@ const docs = {
   seats: read('docs/harness/t3-seats.md'),
   verifier: read('agents/verifier.md'),
   interrogate: read('skills/interrogate/SKILL.md'),
+  arena: read('skills/arena/SKILL.md'),
+  rules: read('rules.md'),
 };
 const has = (doc, ...fragments) => {
   for (const f of fragments) assert.ok(docs[doc].includes(f), `${doc} says ${JSON.stringify(f)}`);
@@ -209,7 +211,19 @@ test('#154 cleanup removes the dirty adversary worktree and keeps caller, root a
 });
 
 test('#155 interrogate reports each seat and labels a single-model panel', () => {
-  has('interrogate', '- **Panel**: the provider and model that ran each adversary seat, with `family unverified` beside a seat on an opaque model', 'When both seats ran on the same model, as under the default `inherit` rows, or the seat on another family was unavailable or skipped, label the result `single-model panel`');
+  has('interrogate', '- **Panel**: the provider and model that ran each adversary seat, with `family unverified` beside a seat on an opaque model', 'Name each seat that did not run, with its reason.', 'When every seat that ran used the same model, as under the default `inherit` rows or when only one seat ran, label the result `single-model panel`');
+});
+
+test('interrogate and arena follow a configured Models row, else their default seats', () => {
+  has('interrogate', 'When the `interrogate` Models row is configured (rules.md Workflow Defaults, Models), run one adversary per seat it resolves to', 'Otherwise run one on each entry of the `judgment` model and one on the `code` model.', 'Each takes the effort its seat or row names, else `effort: "high"`.', 'Every adversary on another provider runs code, so spawn it with `delegate_task` `isolation: "worktree"`');
+  has('arena', 'When the `arena` Models row is configured (rules.md Workflow Defaults, Models), run one per `runner` seat it resolves to, and no others.', 'Otherwise default to two runners, one on the `judgment` model and one on the `code` model.');
+  has('rules', 'A panel row is configured when its `targetSource` in `orbit models list --json` is not `default`.');
+});
+
+test('a judgment list runs read-only steps per entry and steps that write on the first', () => {
+  has('rules', "The `judgment` row's Model may be a list too, `<entry>, <entry>`", "With a list, a read-only spawn (a trace, the `how` explainer, a diff review) and interrogate's adversary run once per entry, all in parallel, and you merge the results.", 'A spawn that writes (a delegate, its fix rounds, an owner, an arena runner) uses the first entry.');
+  has('t3', 'A step that runs every entry spawns one agent per seat, each by its own `mode`', 'does not run at all while another seat can');
+  has('shipping', 'or one `advisor` per entry with the same brief, in parallel, when that row lists several');
 });
 
 function panelReport(seats) {
@@ -217,7 +231,7 @@ function panelReport(seats) {
   const lines = seats.map((s) => s.model
     ? `${s.seat}: ${s.provider}/${s.model}${familyOf(s.provider, s.model) ? '' : ' (family unverified)'}`
     : `${s.seat}: ${s.reason}`);
-  const single = ran.length < seats.length || new Set(ran.map((s) => s.model)).size === 1;
+  const single = new Set(ran.map((s) => s.model)).size === 1;
   return { lines, label: single ? 'single-model panel' : null };
 }
 
@@ -232,6 +246,8 @@ test('#155 default inherit seats report one model; a configured outside seat rep
   assert.deepEqual(multi.lines, ['judgment: claudeAgent/claude-opus-5-5', 'other-family: codex/gpt-6.1-sol']);
 
   assert.equal(panelReport([judgment, { seat: 'other-family', reason: 'codex unavailable: not installed' }]).label, 'single-model panel', 'unavailable outside seat');
+  const second = { seat: 'judgment-2', provider: 'claudeAgent', model: 'claude-fable-5-2' };
+  assert.equal(panelReport([judgment, second, { seat: 'other-family', reason: 'codex unavailable: not installed' }]).label, null, 'two models still ran');
   assert.match(panelReport([judgment, { seat: 'other-family', provider: 'cursor', model: 'composer' }]).lines[1], /\(family unverified\)$/);
 });
 

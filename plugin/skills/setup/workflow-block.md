@@ -12,8 +12,8 @@ List only what differs from the Workflow Defaults in orbit's rules; delete the l
 
 ### Models
 
-<One row per work type, a kind of work your delegates do. Row order breaks a tie, so list narrow work types first. A row named `gitops`, `verifier`, `advisor`, `judgment` or `code` changes only that orbit role. An empty cell keeps the default. A cell may add `, <value> after <n> failed tries`. Delete the subsection to keep orbit's defaults.>
+<One row per work type, a kind of work your delegates do. Row order breaks a tie, so list narrow work types first. A row named `gitops`, `verifier`, `advisor`, `judgment` or `code` changes only that orbit role. On `judgment`, `<entry>, <entry>` runs read-only steps on every entry in parallel, and steps that write on the first. A row named `interrogate` or `arena` sets that panel's seats. An empty cell keeps the default. A cell may add `, <value> after <n> failed tries`. Delete the subsection to keep orbit's defaults.>
 
 | Task | Use for | Model | Effort |
 | --- | --- | --- | --- |
-| <kebab-name> | <the work this row covers> | <`inherit`, or one `<providerInstanceId>/<model>`> | <`low`, `medium`, `high`, `xhigh` or `max`, or a value the model lists> |
+| <kebab-name> | <the work this row covers> | <`inherit`, or one `<providerInstanceId>/<model>`; on `judgment`, also a list of them, each target with an optional `@<effort>`> | <`low`, `medium`, `high`, `xhigh` or `max`, or a value the model lists> |
